@@ -128,7 +128,12 @@ Later edit history of old ph_drwt0.c
  
 
  
-#if (defined NWS_US) || (defined ENGLISH_UK)
+/* NWS builds (NWSNOAA) use the regular 4.60 intonation and keep their own timing, pauses and rules.
+ * Build with -DNWS_INTONATION for the NWS intonation of the original NWS build. */
+#if defined(NWS_US) && defined(NWS_INTONATION)
+#define INTON_NWS
+#endif
+#if (defined INTON_NWS) || (defined ENGLISH_UK)
 
 /*    Extend f0 contour one frame to obtain next value for period T0	 */
 /*      (low-pass filter a set of step and impulse commands)		 */
@@ -1795,7 +1800,7 @@ we wait til after NOAA*/
 		/*WINprintf( "phocur %d %d %d F0in %d \n",pDphsettar->phocur, pDphsettar->tarbas, pDph_t->enddrop, pDph_t->f0prime);*/
 		
 	 
-#ifdef  NWS_US
+#ifdef  INTON_NWS
 if(pDph_t->oddeven == 1)
 {
     pDph_t->oddeven =0;
@@ -2347,6 +2352,290 @@ extern short            getcosine[];   /* Cos tab for jitter and/or vibratto */
 extern short            randnum ();
 short temp; /*for debugiing only*/
 /* MVP : static function declarations */
+#ifndef OUT_SF
+#define OUT_SF 19	/* spare voice-block word (OUT_FNP, used only with NEW_VTM): pitch-period fraction */
+#endif
+#if defined(SING_STYLE) || defined(SMOOTHT0) || defined(GLIDEFIX)
+/* Experimental singing builds (2026-11-18). Note tuning and vibrato speed stay as they are now.
+ * SING_STYLE 1/2 = DTC-01 1.8/2.0: vibrato depth per note and the vibrato wave as the firmware sings them
+ *     (measured on all 37 notes), fine pitch periods as on the DTC-01, the glide to each note starting
+ *     earlier (1.8: 26 ms, 2.0: 13 ms), and the vibrato starting where the DTC-01's does.
+ * SING_STYLE 3 = original 4.60: its pitch periods, half samples truncated (ours: quarter samples rounded),
+ *     which is what makes its vibrato uneven and its glides step. The note itself keeps our tuning.
+ * SING_STYLE 4 = Klattara: 25 cents either way on every note, a smooth sine starting at its peak and
+ *     fading in over 120 ms when a sung stretch starts, and each glide starting right at its note.
+ * SING_STYLE 5 = low compute (the LOWCOMPUTE source): pitch periods in whole samples while singing.
+ * SING_STYLE 7 = 5.0 R2 (May 2004): 4.60's half-sample periods (rounded up rather than down, which only
+ *     moves the tuning, and the tuning is ours), and each note's glide starting about 19 ms earlier.
+ * SING_STYLE 8 = Epson S1V30120 (LambdaSpeak, Emic 2) from the Epson-ARM7 source: HLsyn's voicing counts whole
+ *     samples, pulse = round(SR / f0), from the exact pitch. Not measured on the chip.
+ * SING_STYLE 9 = 4.60 floating point (r8): (int)(1.1025 * T), quarter samples truncated.
+ * SING_STYLE 10 = 4.60 floating point, low compute: the same, then whole samples.
+ * GLIDEFIX = glides (to a note, or in Hz) use exact periods that slide pulse by pulse; held notes as the style.
+ * SING_STYLE 11 = natural smooth singing: exact periods, 25 cents of vibrato on every note (also C5),
+ *     our speed and glide timing; build with GLIDEFIX so glides slide pulse by pulse.
+ * SING_STYLE 12/13 = exact equal temperament at A = 440 / A = 432, exact periods (build with GLIDEFIX);
+ *     Hz targets are sung as written, so a glide still tops out at 512.
+ * SING_STYLE 14 = exact equal temperament at A = 430.4 (build with GLIDEFIX).
+ * SING_STYLE 15 = exact equal temperament at any A: note table from the header named by SING_TAB.
+ * SING_STYLE 20 = held notes sung from a measured table (SING_TAB header: sing_tab[note][v + 21], Hz x 100,
+ *     v = this frame's vibrato value cos >> 3): copies another engine's vibrato pitch by pitch, tuned
+ *     to sing_et (its note centres). Glides as SING_STYLE 12 (build with GLIDEFIX).
+ * DTC_TUNE (with SING_STYLE 1 or 2) = the DTC-01 copy: each note at the pitch that firmware sings it.
+ * SING_STYLE 6 = 4.64 (October 2005 release): whole samples truncated from 4.60's arithmetic, as measured.
+ *     At 10 kHz it is the same as low compute.
+ * SMOOTHT0 = our singing with exact pitch periods: glides and vibrato move smoothly.
+ * The period goes to the vocal tract at 1/64 sample (OUT_SF) while singing. */
+static short sing_vib = 0;		/* vibrato added to f0prime this frame, Hz*10 */
+static short sing_base = 0;		/* f0prime without the vibrato, Hz*10 */
+static short sing_note = 0;		/* note being sung, 0..36 */
+static short sing_fade = 0;		/* frames of vibrato so far (Klattara fade-in) */
+static short sing_early = 0;		/* DTC-01: the note glides have been moved earlier */
+#if SING_STYLE == 2
+#define SING_EARLY 2
+#elif SING_STYLE == 7
+#define SING_EARLY 3
+#else
+#define SING_EARLY 4
+#endif
+static const short sing_dtc18[37] = { 23, 21, 21, 21, 21, 21, 19, 21, 20, 21, 21, 21, 19, 18, 20, 20, 19, 19, 25, 20, 17, 21, 15, 16, 15, 21, 22, 26, 16, 18, 43, 25, 30, 26, 18, 45, 49 };
+static const short sing_dtc20[37] = { 22, 22, 21, 21, 21, 22, 20, 21, 20, 21, 21, 21, 18, 18, 20, 19, 18, 20, 23, 20, 17, 20, 15, 15, 16, 21, 23, 26, 14, 14, 40, 19, 24, 22, 19, 41, 49 };
+static const short sing_kl_gain[37] = { 298, 277, 293, 288, 274, 291, 283, 274, 274, 267, 276, 269, 275, 263, 276, 277, 279, 270, 281, 271, 267, 275, 279, 279, 267, 281, 280, 276, 270, 265, 265, 260, 258, 259, 257, 286, 290 };	/* x/256: fixes what the measured cents fall short of 25 */
+static const short sing_dtc_shape[64] = { 157, 156, 151, 146, 139, 132, 121, 111, 98, 88, 78, 64, 46, 27, 13, 0, -10, -22, -34, -43, -47, -51, -60, -73, -84, -94, -105, -123, -145, -161, -171, -170, -170, -167, -165, -155, -143, -123, -112, -103, -95, -83, -75, -62, -52, -41, -27, -11, 2, 15, 29, 46, 65, 78, 85, 90, 98, 109, 122, 131, 137, 143, 149, 155 };	/* DTC-01 vibrato wave, one cycle starting at the peak of its fundamental, measured from both firmware versions */
+
+static short sing_vibrato (PDPH_T pDph_t, short cosv)
+{
+#if SING_STYLE == 1
+	return (short) ((sing_dtc_shape[pDph_t->pSTphsettar->timecosvib >> 6 & 63] * (S32) sing_dtc18[sing_note]) / 153);
+#elif SING_STYLE == 2
+	return (short) ((sing_dtc_shape[pDph_t->pSTphsettar->timecosvib >> 6 & 63] * (S32) sing_dtc20[sing_note]) / 156);
+#elif SING_STYLE == 11
+	{	/* Natural: 25 cents either way on every note (C5 too), at our speed, no fade, exact periods */
+		S32 depth = ((S32) pDph_t->f0 * 238 * sing_kl_gain[sing_note] + (1L << 21)) >> 22;
+		return (short) ((cosv * depth) / 164);
+	}
+#elif SING_STYLE == 4
+	{	/* 25 cents either way: f0 * (2^(25/1200) - 1) = f0 * 0.014545, faded in over 19 frames (120 ms) */
+		S32 depth = ((S32) pDph_t->f0 * 238 * sing_kl_gain[sing_note] + (1L << 21)) >> 22;
+		if (sing_fade < 19) { sing_fade++; depth = depth * sing_fade / 19; }
+		return (short) ((cosv * depth) / 164);
+	}
+#else
+	return cosv >> 3;
+#endif
+}
+
+#if SING_STYLE == 3 || SING_STYLE == 5 || SING_STYLE == 6 || SING_STYLE == 7 || SING_STYLE == 8 || SING_STYLE == 9 || SING_STYLE == 10
+/* x/64 quarter sample: how much longer our own periods are, on average over the vibrato, than that
+ * engine's coarse ones, per note (computed from both engines' period arithmetic) */
+static const short sing_bias_460_11[37] = { 222, 71, 50, 138, 72, 70, 54, 68, 69, 80, 81, 74, 27, 70, 59, 52, 104, 56, 55, 67, 89, 88, 80, 58, 105, 110, 88, 61, 37, 129, 95, 33, 124, 49, 129, 20, 128 };
+static const short sing_bias_460_10[37] = { 31, -20, 33, 40, 35, 38, 32, 30, 32, 28, 38, 31, 28, 27, 26, 31, 42, 33, 27, 31, 24, 27, 23, 27, 28, 27, 40, 6, 32, -3, 31, 33, 8, 16, 61, 18, 0 };
+static const short sing_bias_lc_11[37] = { 230, 89, 92, 97, 88, 159, 108, 80, 83, 90, 103, 126, 81, 104, 113, 120, 111, 122, 81, 68, 64, 45, 89, 114, 31, 167, 106, 64, 47, 122, 161, 74, 124, 160, 127, 20, 0 };
+static const short sing_bias_464_11[37] = { 303, 141, 187, 113, 136, 178, 132, 136, 111, 150, 151, 116, 100, 128, 159, 120, 181, 122, 104, 161, 190, 179, 96, 120, 201, 164, 106, 64, 47, 122, 161, 75, 124, 153, 128, 21, 256 };
+static const short sing_bias_ep_11[37] = { 131, -39, -24, -27, -28, -18, -68, -24, -13, -30, -5, -42, -74, -36, -35, -32, -41, -50, -27, 4, -12, -14, 29, -90, 15, -87, -42, 33, 15, -73, -95, -33, -46, -37, -128, 21, 0 };
+static const short sing_bias_ep_10[37] = { -168, -21, -41, -16, -19, -76, -32, -32, -28, -34, -10, -35, -38, -55, -22, -29, -37, -49, -47, -35, -14, -8, -51, -35, 12, -27, -22, 0, 40, -133, -31, -42, -13, -112, 50, 18, 0 };
+static const short sing_bias_fp_11[37] = { 175, 37, 78, 26, -12, 37, 22, 28, -7, 45, 50, 0, 44, 28, 59, 5, 55, 25, 23, 41, 49, 39, 39, 31, 63, 64, 55, 0, 5, 64, 31, 0, 64, 0, 64, 0, 64 };
+static const short sing_bias_fplc_11[37] = { 303, 141, 187, 113, 136, 178, 132, 136, 111, 150, 151, 116, 100, 128, 159, 120, 181, 122, 104, 161, 190, 179, 96, 120, 201, 164, 106, 64, 47, 122, 161, 75, 124, 153, 128, 21, 256 };
+static const short sing_bias_lc_10[37] = { 24, 2, 107, 220, 89, 96, 96, 92, 92, 90, 86, 97, 94, 112, 109, 117, 92, 61, 101, 97, 70, 85, 133, 89, 29, 104, 102, 12, 42, 122, 108, 95, 17, 144, 63, 18, 0 };
+#endif
+#ifdef RATE10K
+static const short sing_tune[37] = { 16363, 16299, 16332, 16375, 16368, 16361, 16361, 16367, 16363, 16360, 16372, 16353, 16365, 16359, 16352, 16364, 16346, 16341, 16341, 16338, 16338, 16334, 16341, 16345, 16341, 16321, 16319, 16324, 16307, 16315, 16312, 16311, 16333, 16280, 16243, 16243, 16323 };	/* 10 kHz builds: period x/16384, each note at the pitch it sings at now */
+#else
+static const short sing_tune[37] = { 16401, 16394, 16369, 16369, 16353, 16361, 16373, 16376, 16350, 16358, 16368, 16354, 16358, 16348, 16359, 16341, 16373, 16336, 16331, 16348, 16360, 16353, 16360, 16323, 16368, 16349, 16322, 16305, 16279, 16364, 16312, 16255, 16362, 16244, 16295, 16203, 16343 };	/* period x/16384: each note at the pitch it sings at now */
+#endif
+
+#if SING_STYLE == 12 || SING_STYLE == 13 || SING_STYLE == 14 || SING_STYLE == 15 || SING_STYLE == 20 || defined(DTC_TUNE)
+#if defined(DTC_TUNE) && SING_STYLE == 1
+/* DTC-01 1.8 firmware: the pitch it sings on each note, Hz x 100 (measured on all 37 notes) */
+static const S32 sing_et[37] = { 6395, 6809, 7185, 7632, 8073, 8564, 9073, 9621, 10172, 10787, 11430, 12096, 12811, 13577, 14386, 15281, 16151, 17104, 18150, 19245, 20351, 21608, 22877, 24250, 25674, 27162, 28813, 30517, 32376, 34306, 36343, 38495, 40819, 43305, 45773, 48773, 51392 };
+#elif defined(DTC_TUNE)
+/* DTC-01 2.0 firmware: the pitch it sings on each note, Hz x 100 (measured on all 37 notes) */
+static const S32 sing_et[37] = { 6413, 6793, 7189, 7643, 8069, 8546, 9067, 9612, 10178, 10785, 11444, 12114, 12833, 13586, 14413, 15290, 16172, 17118, 18155, 19243, 20361, 21602, 22881, 24248, 25693, 27185, 28853, 30539, 32410, 34299, 36364, 38504, 40820, 43344, 45867, 48774, 51436 };
+#elif SING_STYLE == 12
+/* Exact equal temperament, Hz x 100, notes 1-37 (C2-C5): A4 (note 34) = 440 Hz */
+static const S32 sing_et[37] = { 6541, 6930, 7342, 7778, 8241, 8731, 9250, 9800, 10383, 11000, 11654, 12347, 13081, 13859, 14683, 15556, 16481, 17461, 18500, 19600, 20765, 22000, 23308, 24694, 26163, 27718, 29366, 31113, 32963, 34923, 36999, 39200, 41530, 44000, 46616, 49388, 52325 };
+#elif SING_STYLE == 15 || SING_STYLE == 20
+#include "sing_tab_sel.h"
+#elif SING_STYLE == 13
+/* Exact equal temperament, A4 = 432 Hz */
+static const S32 sing_et[37] = { 6422, 6804, 7208, 7637, 8091, 8572, 9082, 9622, 10194, 10800, 11442, 12123, 12843, 13607, 14416, 15274, 16182, 17144, 18163, 19243, 20388, 21600, 22884, 24245, 25687, 27214, 28833, 30547, 32363, 34288, 36327, 38487, 40775, 43200, 45769, 48490, 51374 };
+#else
+/* Exact equal temperament, A4 = 430.4 Hz (the tuning DECtalk's note table was written for) */
+static const S32 sing_et[37] = { 6398, 6778, 7181, 7608, 8061, 8540, 9048, 9586, 10156, 10760, 11400, 12078, 12796, 13557, 14363, 15217, 16122, 17080, 18096, 19172, 20312, 21520, 22800, 24155, 25592, 27114, 28726, 30434, 32244, 34161, 36192, 38344, 40624, 43040, 45599, 48311, 51183 };
+#endif
+extern short notetab[];
+/* engine pitch (Hz*10, before the 4190 tuning scale) -> exact Hz*100: each note's notetab value lands on
+ * its exact frequency, and anything between (glides, vibrato) is interpolated, so it stays smooth */
+static S32 sing_map (S32 u)
+{
+	int i = 0;
+	if (u <= notetab[0]) i = 0;
+	else if (u >= notetab[35]) i = 35;
+	else while (i < 35 && u >= notetab[i + 1]) i++;
+	return sing_et[i] + ((u - notetab[i]) * (sing_et[i + 1] - sing_et[i])) / (notetab[i + 1] - notetab[i]);
+}
+#endif
+#ifdef A440CAL
+/* A440: after the style has made its period, each held note is scaled so its time-averaged pitch is
+ * exactly equal temperament at A = 440 (measured from this build's own periods, sing_cal.h). During a
+ * glide between notes the scale is interpolated by pitch, so it joins both notes smoothly. A glide in
+ * Hz (vibsw != 1) is left alone, so it still stops at 512 Hz. The remainder of each period is carried
+ * to the next frame, so the average is exact to 1/65536. */
+#include "sing_cal.h"
+#if SING_STYLE != 15 && SING_STYLE != 20
+#include "sing_tab_sel.h"	/* may hold cal_sel */
+#endif
+static S32 sing_resid = 0;
+static S32 sing_cal_apply (PDPH_T pDph_t, S32 fine)
+{
+	PDPHSETTAR_ST pDphsettar = pDph_t->pSTphsettar;
+	S32 c, v;
+	if (pDphsettar->vibsw != 1 || pDph_t->f0mode != SINGING) return fine;
+	if (pDphsettar->delnote == 0) c = A440CAL[sing_note];
+	else
+	{
+		S32 f = pDph_t->f0prime, a, b; int k = 0;
+		while (k < 35 && f >= frac4mul (notetab[k + 1], 4190)) k++;
+		a = frac4mul (notetab[k], 4190); b = frac4mul (notetab[k + 1], 4190);
+		if (f <= a) c = A440CAL[k];
+		else if (f >= b) c = A440CAL[k + 1];
+		else c = A440CAL[k] + (S32) (((long long) (f - a) * (A440CAL[k + 1] - A440CAL[k])) / (b - a));
+	}
+	v = (S32) (((long long) fine * c) + sing_resid);
+	sing_resid = v & 0xffff;
+	return v >> 16;
+}
+#endif
+#ifdef SINGDBG
+#include <stdio.h>
+#define SING_LOG(f) fprintf (stderr, "SF %d %ld %d %d %d\n", sing_note, (long) (f), pDph_t->f0prime, pDphsettar->vibsw, pDphsettar->delnote)
+#else
+#define SING_LOG(f)
+#endif
+/* temp = period in quarter samples at 10 kHz, as before. While singing, the period goes out exactly:
+ * temp = whole quarter samples, OUT_SF = sixteenths of one (the vocal tract carries the remainder from
+ * period to period). On a note, the period is scaled so the note keeps the pitch it has now
+ * (sing_tune); a glide in Hz (no vibrato) is left exact. Speech is sent as before (OUT_SF = 0). */
+static short sing_t0 (PDPH_T pDph_t, short temp)
+{
+	PDPHSETTAR_ST pDphsettar = pDph_t->pSTphsettar;
+	S32 fv, fine;
+	if (pDph_t->f0mode < SINGING || pDph_t->f0prime <= 0)	/* sung notes, Hz targets and timed targets */
+	{
+		pDph_t->parstochip[OUT_SF] = 0;
+		sing_vib = 0;
+		return temp;
+	}
+#ifdef SING_STYLE
+	fv = sing_base + frac4mul (sing_vib, 4190);	/* vibrato around the note, also above the f0 ceiling (C5) */
+#else
+	fv = pDph_t->f0prime;
+#endif
+#if SING_STYLE == 12 || SING_STYLE == 13 || SING_STYLE == 14 || SING_STYLE == 15 || SING_STYLE == 20 || defined(DTC_TUNE)
+	{	/* exact tuning: undo the 4190 scale, then notes go to exact equal temperament and Hz targets
+		 * are sung exactly as written (a 512 Hz top stays 512) */
+		S32 u = (pDph_t->f0mode == SINGING) ? (fv * 4096L + 2095) / 4190 : fv, f100;
+		f100 = (pDphsettar->vibsw == 1) ? sing_map (u) : u * 10;
+#if SING_STYLE == 20
+		if (pDphsettar->vibsw == 1 && pDphsettar->delnote == 0 && pDph_t->f0mode == SINGING && sing_vib >= -21 && sing_vib <= 20)
+			f100 = sing_tab[sing_note][sing_vib + 21];
+#endif
+		if (f100 < 4000) f100 = 4000;
+		fine = (64000000L + f100 / 2) / f100;
+	}
+#else
+	if (fv < 400) fv = 400;
+	fine = (6400L * 1000 + fv / 2) / fv;
+	if (pDphsettar->vibsw == 1)
+		fine = (fine * sing_tune[sing_note] + 8192) >> 14;
+#endif
+#ifdef GLIDEFIX
+	/* Glide fix: while the pitch is moving (a glide to a note or in Hz), send the exact period and let the
+	 * vocal tract slide it from pulse to pulse (0x200), instead of stepping once a frame on a coarse grid.
+	 * Held notes keep the style's own periods (or exactly today's periods with no style). */
+	if (pDphsettar->delnote != 0)
+	{
+#ifdef A440CAL
+		fine = sing_cal_apply (pDph_t, fine);
+#endif
+		SING_LOG (fine);
+		pDph_t->parstochip[OUT_SF] = (short) (0x300 | (fine & 15));
+		sing_vib = 0;
+		return (short) (fine >> 4);
+	}
+#if !defined(SING_STYLE) && !defined(SMOOTHT0)
+	pDph_t->parstochip[OUT_SF] = 0;
+	sing_vib = 0;
+	return temp;
+#endif
+#endif
+#if SING_STYLE == 3 || SING_STYLE == 5 || SING_STYLE == 6 || SING_STYLE == 7 || SING_STYLE == 8 || SING_STYLE == 9 || SING_STYLE == 10
+	{	/* The period exactly as that engine made it from the same pitch, then moved by that note's
+		 * average difference so the note keeps our tuning (a glide in Hz is left on the coarse grid).
+		 * 4.60 original at 11 kHz: frac1mul(18063, T) << 1, half samples, truncated (ours rounds to
+		 * quarter samples); low compute: whole samples (T0inS4 >> 2). At 10 kHz the same grids. */
+		S32 tq, q, out, exact = fine;
+		tq = (400L * 1000) / pDph_t->f0prime;	/* our own pitch path and period, as it is now */
+#ifdef RATE10K
+#if SING_STYLE == 3 || SING_STYLE == 7
+		q = (tq >> 1) << 1;
+		out = q * 64 + ((pDphsettar->vibsw == 1) ? sing_bias_460_10[sing_note] : 0);
+#elif SING_STYLE == 9
+		q = tq;				/* 4.60 floating point at 10 kHz: quarter samples, as ours */
+		out = q * 64;
+#elif SING_STYLE == 8
+		q = 4 * ((100000L + pDph_t->f0prime / 2) / pDph_t->f0prime);	/* Epson HLsyn: round(SR / f0), whole samples */
+		out = q * 64 + ((pDphsettar->vibsw == 1) ? sing_bias_ep_10[sing_note] : 0);
+#else
+		q = (tq >> 2) << 2;
+		out = q * 64 + ((pDphsettar->vibsw == 1) ? sing_bias_lc_10[sing_note] : 0);
+#endif
+		fine = (out + 3) >> 2;			/* 1/16 quarter sample at 10 kHz */
+#else
+#if SING_STYLE == 3 || SING_STYLE == 7
+		q = ((18063L * tq) >> 15) << 1;
+		out = q * 64 + ((pDphsettar->vibsw == 1) ? sing_bias_460_11[sing_note] : 0);
+#elif SING_STYLE == 9
+		q = (11025L * tq) / 10000;		/* 4.60 floating point: (int)(1.1025 * T), quarter samples truncated */
+		out = q * 64 + ((pDphsettar->vibsw == 1) ? sing_bias_fp_11[sing_note] : 0);
+#elif SING_STYLE == 10
+		q = (((11025L * tq) / 10000) >> 2) << 2;	/* 4.60 floating point, low compute: whole samples */
+		out = q * 64 + ((pDphsettar->vibsw == 1) ? sing_bias_464_11[sing_note] : 0);	/* the same grid as 4.64 */
+#elif SING_STYLE == 8
+		q = 4 * ((110250L + pDph_t->f0prime / 2) / pDph_t->f0prime);	/* Epson (HLsyn voicing): round(SR / f0), whole samples */
+		out = q * 64 + ((pDphsettar->vibsw == 1) ? sing_bias_ep_11[sing_note] : 0);
+#elif SING_STYLE == 6
+		q = ((18063L * tq) >> 16) << 2;		/* 4.64 (October 2005): whole samples, truncated */
+		out = q * 64 + ((pDphsettar->vibsw == 1) ? sing_bias_464_11[sing_note] : 0);
+#else
+		q = (((18063L * tq + 0x2000) >> 14) >> 2) << 2;
+		out = q * 64 + ((pDphsettar->vibsw == 1) ? sing_bias_lc_11[sing_note] : 0);
+#endif
+		fine = (out * 4096L + 18062) / 18063;	/* back to 10 kHz units; the vocal tract scales it again */
+#endif
+		if (pDphsettar->vibsw != 1)
+		{	/* A glide in Hz steps on the coarse grid on the way but never goes past its target, and once
+			 * there it holds the target exactly, as it always has (a 512 Hz top stays 512, not 525). */
+			S32 ft = pDphsettar->newnote, fint;
+			if (pDph_t->f0mode == SINGING) ft = frac4mul ((short) ft, 4190);
+			if (ft < 400) ft = 400;
+			fint = (6400L * 1000 + ft / 2) / ft;
+			if (pDphsettar->delnote == 0) fine = exact;
+			else if (pDphsettar->delnote > 0 && fine < fint) fine = fint;	/* rising: period not shorter than the target's */
+			else if (pDphsettar->delnote < 0 && fine > fint) fine = fint;	/* falling: not longer */
+		}
+	}
+#endif
+#ifdef A440CAL
+	fine = sing_cal_apply (pDph_t, fine);
+#endif
+	SING_LOG (fine);
+	temp = (short) (fine >> 4);
+	pDph_t->parstochip[OUT_SF] = (short) (0x100 | (fine & 15));	/* 0x100 marks a sung frame */
+	sing_vib = 0;
+	return temp;
+}
+#endif
 static void             set_user_target (PDPH_T pDph_t, short *psF0command);
 static void             filter_commands (PDPH_T pDph_t, short f0in);
 static void             linear_interp (PDPH_T pDph_t);
@@ -2575,6 +2864,18 @@ void pht0draw (LPTTS_HANDLE_T phTTS)
 		else if (f0command >= 2000)
 		{
 			set_user_target (pDph_t, &f0command);	/* Must be pDph_t->f0mode < SINGING */
+#if SING_STYLE == 1 || SING_STYLE == 2 || SING_STYLE == 4 || SING_STYLE == 7
+			/* 5.0 R2: each note's glide starts about 19 ms (3 frames) before ours.
+			 * Klattara starts each note's 100 ms glide at the note itself, ours about 26 ms (4 frames) later.
+			 * DTC-01: the glide to each note starts earlier than ours (measured on the firmware): 1.8 about
+			 * 26 ms (4 frames), 2.0 about 13 ms (2 frames). Moving the second note moves the rest. */
+			if (!sing_early && pDphsettar->vibsw == 1 && pDph_t->nf0ev < pDph_t->nf0tot
+				&& pDph_t->f0tar[pDph_t->nf0ev] > 2000 && pDph_t->f0tar[pDph_t->nf0ev] <= 2037)
+			{
+				pDphsettar->dtimf0 = (pDphsettar->dtimf0 > SING_EARLY + 1) ? pDphsettar->dtimf0 - SING_EARLY : 1;
+				sing_early = 1;
+			}
+#endif
 		}
 
 		else if ((f0command & 01) == 0)
@@ -2855,6 +3156,12 @@ void pht0draw (LPTTS_HANDLE_T phTTS)
 
 	/* Introduce variability to period at startup from a voiceless interval */
 
+#ifdef SING_STYLE
+	{	short b = pDph_t->f0prime - sing_vib;
+		if (b > HIGHEST_F0) b = HIGHEST_F0; else if (b < LOWEST_F0) b = LOWEST_F0;
+		sing_base = b;
+	}
+#endif
 	/* See if f0 exceeds legal bounds, truncate  */
 	if (pDph_t->f0prime > HIGHEST_F0)
 	{
@@ -2911,6 +3218,9 @@ void pht0draw (LPTTS_HANDLE_T phTTS)
 	else if (pDph_t->f0mode == SINGING)
 	{
 		pDph_t->f0prime = frac4mul (pDph_t->f0prime, 4190);
+#ifdef SING_STYLE
+		sing_base = frac4mul (sing_base, 4190);
+#endif
 #ifdef MSDBG
 		printf ("frac4mul(f0prime,4190) f0prime=%d\n", pDph_t->f0prime);
 #endif
@@ -2921,7 +3231,13 @@ void pht0draw (LPTTS_HANDLE_T phTTS)
 	pDph_t->arg1 = 400;
 	pDph_t->arg2 = 1000;
 	pDph_t->arg3 = pDph_t->f0prime;
+#if defined(SING_STYLE) || defined(SMOOTHT0) || defined(GLIDEFIX)
+	temp = muldv (pDph_t->arg1, pDph_t->arg2, pDph_t->arg3);
+	temp = sing_t0 (pDph_t, temp);
+	pDph_t->parstochip[OUT_T0] = temp;
+#else
 	pDph_t->parstochip[OUT_T0]= temp = muldv (pDph_t->arg1, pDph_t->arg2, pDph_t->arg3);
+#endif
 
 #ifdef SPANISH
 /* scnt++; 
@@ -3056,6 +3372,19 @@ static void set_user_target (PDPH_T pDph_t, short *psF0command)
 	{								   /* Pointer to C5, highest possible sung note */
 
 		pDphsettar->newnote = notetab[*psF0command - 1];
+#if defined(SING_STYLE) || defined(SMOOTHT0) || defined(GLIDEFIX)
+		sing_note = (*psF0command >= 1) ? *psF0command - 1 : 0;
+		if (pDphsettar->vibsw != 1)
+		{
+			sing_fade = 0;			   /* a sung stretch starts: the Klattara vibrato fades in again */
+			sing_early = 0;
+#if SING_STYLE == 1 || SING_STYLE == 2
+			if (pDphsettar->timecosvib == 0) pDphsettar->timecosvib = 1593 - 165;	/* the DTC-01's vibrato starts 140 degrees on */
+#elif SING_STYLE == 4
+			pDphsettar->timecosvib = -165;	/* Klattara: the sine starts at its peak (0 after this frame's step) */
+#endif
+		}
+#endif
 		pDphsettar->vibsw = 1;
 		/* Set pDphsettar->delnote*4 so transition happens over 16 frames (100 ms) */
 		pDphsettar->delnote = ((pDphsettar->newnote - pDph_t->f0) >> 2);
@@ -3324,7 +3653,12 @@ static void linear_interp (PDPH_T pDph_t)
 		pDphsettar->timecosvib += 165;
 		if (pDphsettar->timecosvib > TWOPI)
 			pDphsettar->timecosvib -= TWOPI;
+#if defined(SING_STYLE) || defined(SMOOTHT0) || defined(GLIDEFIX)
+		sing_vib = sing_vibrato (pDph_t, getcosine[pDphsettar->timecosvib >> 6]);
+		pDph_t->f0prime += sing_vib;
+#else
 		pDph_t->f0prime += getcosine[pDphsettar->timecosvib >> 6] >> 3;
+#endif
 	}
 }
 

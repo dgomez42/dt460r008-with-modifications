@@ -91,6 +91,12 @@
 /* #include "phdefs.h" */
 /* #include "phinst.h" *//* MVP : new instance header file */
 #include "ph_def.h"
+#if defined(FLAP499R) && defined(DF_AS_T)
+#define FLAP_T T
+#else
+#define FLAP_T DF
+#endif
+
 
 						 /* #define DEBUGALLO 1 *//* debugiing eab */
 /****************************************************************************/
@@ -494,7 +500,11 @@ void phalloph (LPTTS_HANDLE_T phTTS)
 		(it wasn't me) EAB 3/17/98*/
 
 		if ((curr_inph == SIL)
+#ifdef AND_EH	/* July 2026 (538953c): the dictionary gives "and" as [eh n d], so test for EH; AE never matched */
+			&& (pDph_t->phonemes[n + 1] == EH)
+#else
 			&& (pDph_t->phonemes[n + 1] == AE)
+#endif
 			&& (pDph_t->phonemes[n + 2] == N)
 			&& (pDph_t->phonemes[n + 3] == D)
 			&& ((((pDph_t->sentstruc[n + 1] & FSTRESS) IS_MINUS) && ((pDph_t->sentstruc[n + 3] & FSTRESS) IS_MINUS))
@@ -643,12 +653,40 @@ void phalloph (LPTTS_HANDLE_T phTTS)
 						 && ((featb[last_outph] & FNASAL) IS_MINUS))
 				{
 #ifndef NWS_US
-					curr_outph = DF;
+					curr_outph = FLAP_T;
 					goto endrul3;
 #endif
 				}
 			}
 		}
+/* FLAP499R: the flap rule 4.99 really runs. With OLD_INTONATION_AND_TIMING (on in every 4.99 build)
+ * US English uses ph_aloph1.c, whose flap rules are the same as 4.60's own (below, in the #else part).
+ * Only difference: the DTC-03 voice ROM build defines US_DF as US_T, so a flapped /t/ stays a short [t]. */
+#if defined(FLAP499) && !defined(FLAP499R) && !defined(NWS_US)
+		/* 4.99 (GitHub source, Sept 2022 - Feb 2023, ph_aloph2.c) flap rule. number_words is never counted
+		 * there, so the word-initial and 'to' flaps never happen and word-final flapping is compiled out.
+		 * A /t/ or /d/ (stressed or not) flaps only after a vowel, when the next syllable is unstressed and
+		 * is [ax rr ih ix el], or after a stressed vowel before an unstressed [ow]. Not before [iy]. */
+		if ((curr_inph == D) || (curr_inph == T))
+		{
+			if ((featb[pDph_t->phonemes[n - 1]] & FVOWEL) IS_PLUS)
+			{
+				if ((((pDph_t->sentstruc[n - 1] & FSTRESS) IS_PLUS
+					  && (pDph_t->sentstruc[n + 1] & FSTRESS) IS_MINUS
+					  && (next_inph == OW))
+					 || ((pDph_t->sentstruc[n + 1] & FSTRESS) IS_MINUS
+						 && ((next_inph == AX) || (next_inph == RR) || (next_inph == IH)
+							 || (next_inph == IX) || (next_inph == EL)))))
+				{
+#ifdef DF_AS_T
+					curr_outph = (curr_inph == T) ? T : DX;	/* DTC-03 voice ROM: no DF, a short real [t] */
+#else
+					curr_outph = (curr_inph == T) ? DF : DX;
+#endif
+				}
+			}
+		}
+#else
 #ifndef NWS_US
 		/* Flapping rule:  for non-stressed /t/ and /d/ */
 		/* (can't flap [t] in [nt] until after durs computed) */
@@ -669,7 +707,7 @@ void phalloph (LPTTS_HANDLE_T phTTS)
 
 					if(curr_inph == T)
 					{
-						curr_outph = DF;
+						curr_outph = FLAP_T;
 
 					}
 					else
@@ -684,7 +722,7 @@ void phalloph (LPTTS_HANDLE_T phTTS)
 					{
 						if (curr_inph == T)
 						{
-							curr_outph = DF;
+							curr_outph = FLAP_T;
 
 						}
 						else
@@ -708,7 +746,7 @@ void phalloph (LPTTS_HANDLE_T phTTS)
 				{
 					if (curr_inph == T)
 					{
-						curr_outph = DF;
+						curr_outph = FLAP_T;
 
 					}
 					else
@@ -727,6 +765,7 @@ void phalloph (LPTTS_HANDLE_T phTTS)
 			} /* if (((featb[last_outph] & FSON1) IS_PLUS) */
 		} /* if (((curr_inph == D) || (curr_inph == T)) */
 #endif /* NWS_US */
+#endif /* FLAP499 */
 		/* Rule 4: Unstressed [dh] becomes dental stop after [t,d], nasal after [n] */
 
 		if ((curr_inph == DH)
@@ -921,7 +960,7 @@ void phalloph (LPTTS_HANDLE_T phTTS)
 				}
 				
 #ifndef NWS_US
-					curr_outph = DF;
+					curr_outph = FLAP_T;
 					goto endrul3;
 #endif
 				

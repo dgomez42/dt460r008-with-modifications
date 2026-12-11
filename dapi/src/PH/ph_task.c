@@ -125,6 +125,9 @@
 
 #if defined(WIN32) && !defined(UNDER_CE)
 #include "objbase.h" /* for CoTaskMemAlloc and CoTaskMemFree, JAW 4/6/98 */
+#ifdef WRAP463
+#define glottal_speed avg_glot_open	/* the 4.63 API names the glottal speed field avg_glot_open (same place in SPDEFS) */
+#endif
 #endif
 
 /* #define GLD */
@@ -615,7 +618,7 @@ void far kltask (LPTTS_HANDLE_T phTTS)
  *      Comments:
  *
  */
-static void speak_now (LPTTS_HANDLE_T phTTS)
+void speak_now (LPTTS_HANDLE_T phTTS)
 {
 #ifndef MSDOS
 	DT_PIPE_T               pipe_item[1];
@@ -693,7 +696,11 @@ static void speak_now (LPTTS_HANDLE_T phTTS)
         }
 	check_index (HUGE);
 #else
+#ifdef WRAP463
+	check_index (phTTS, HUGE);	/* the 4.63 wrapper takes the handle */
+#else
 	check_index (pKsd_t, HUGE);
+#endif
 #endif
 
 	pDph_t->symbols[0] = COMMA;
@@ -754,7 +761,7 @@ int deadstop (int value, int low, int high)
  *      Comments:
  *
  */
-static int readphone (PKSD_T pKsd_t, register DT_PIPE_T buf[])
+int readphone (PKSD_T pKsd_t, register DT_PIPE_T buf[])
 {
 	int nextra;
 	int i;
@@ -1213,5 +1220,17 @@ MMRESULT SetSpeakerParams(LPTTS_HANDLE_T phTTS, SPDEFS *pspSet)
 	pDph_t->loadspdef = TRUE; /* inform PH to reload the VTM on the next utterance */
 
 	return MMSYSERR_NOERROR;
+}
+#endif
+
+#ifdef WRAP46
+/* TextToSpeechGetPhVdefParams of the 4.6x API wrapper: the default speaker definition of a voice.
+ * index 0-8 = paul, betty, harry, frank, kit, ursula, rita, wendy, dennis (8 kHz set); 9-17 = the same voices
+ * (11 kHz set). Returns the engine's own table (the 4.6x code allocated a buffer and then lost it). */
+short *GetPhVdefParams(LPTTS_HANDLE_T phTTS, UINT index)
+{
+	static short *const tab[18] = { paul_8, betty_8, harry_8, frank_8, kit_8, ursula_8, rita_8, wendy_8, dennis_8,
+									paul, betty, harry, frank, kit, ursula, rita, wendy, dennis };
+	return index < 18 ? tab[index] : NULL;
 }
 #endif

@@ -277,7 +277,12 @@ void phdraw (LPTTS_HANDLE_T phTTS)
 		if (*bInReset)	return;
 #endif
 	    /* crashing if adjust != 0 eab 11/96 need to fix correctly eab */
+#ifdef CLASSIC
+		/* classic fix: no diphthong list (e.g. [:phoneme on][s<1,20>][s<1,20>]) - don't crash */
+		if (pDph_t->tcum > np->durlin && pDph_t->tcum > 0 && np->durlin >=0 && np->ndip != NULL)
+#else
 		if (pDph_t->tcum > np->durlin && pDph_t->tcum > 0 && np->durlin >=0)
+#endif
 		{
 			np->durlin = *np->ndip++;
 			np->deldip = *np->ndip++;
@@ -528,6 +533,18 @@ void phdraw (LPTTS_HANDLE_T phTTS)
 /* Spdef par FT -> 0 < f0_dep_tilt < 100, temptilt = 1/40 (max) of 1400-f0 */
 	/* This code is not good put in a temp improvement til tom's stuff done
 	EAB		7/13/98			BATS 711 */
+#ifdef CLASSIC
+	/* classic fix: the 4.41 source tilt - more tilt for low f0, none for f0 above
+	   140 Hz (temptilt = FT% of 1/40 of 1400-f0, reversed against 12 dB), no rising tilt. */
+	temptilt = frac4mul ((1400 - pDph_t->f0), pDph_t->f0_dep_tilt);
+	if (temptilt < 0)
+		temptilt = 0;
+	temptilt = 12 - temptilt;		   /* Reverse sign of this effect */
+	if (temptilt < 0)
+		temptilt = 0;
+	*parp += temptilt;
+	*parp += (pDph_t->spdeftltoff - 6);		/* Add in spdef offset */
+#else
 	if (pDph_t->malfem == MALE)
 	{
 		temptilt = frac4mul ((pDph_t->f0-900), pDph_t->f0_dep_tilt);
@@ -555,6 +572,7 @@ if (temptilt < 0)
 	//EAB		7/13/98			BATS 711 
 	*parp += pDph_t->spdeftltoff;
 	//  *parp += (pDph_t->spdeftltoff - 6);		/* Add in spdef offset */
+#endif
 	/* Use -6 to allow higher tilts eab TILT IS A MESSS FULL OF UNKNOWN FUDGE FACTORS LIKE THIS -6
 	AND IN GENERAL TOO STRONG, TOM HAS FOUND THE TILT FILTER TO HAVE TERRIBLE CHARACTERISTICS SO
 	I'M DOING A QUICK FIX FOR NOE WHICH WILL BE MUCH REFINED WHEN TO CAN IMPLEMENT THE NEW FILTER TO ALL THE PLATFORMS*/

@@ -80,7 +80,12 @@
  */
 /* #define MSDBG4 */
 
-#if defined NWS_US || defined ENGLISH_UK
+/* NWS builds (NWSNOAA) use the regular 4.60 intonation and keep their own timing, pauses and rules.
+ * Build with -DNWS_INTONATION for the NWS intonation of the original NWS build. */
+#if defined(NWS_US) && defined(NWS_INTONATION)
+#define INTON_NWS
+#endif
+#if defined INTON_NWS || defined ENGLISH_UK
 #include "ph_def.h"
 
 #define BEFORE_HAT_RISE		0
@@ -471,7 +476,7 @@ fbfound:
 				{					   /* Primary or emph */
 					/* Make stress impulse prop. to degree of stress */
 					/* and stress position relative to clause onset */
-#ifdef NWS_US		
+#ifdef INTON_NWS		
 				/* eab 11/19/97 emphatic stress in first position goes overboard due to
 				stron first position value*/
 				if(pDphsettar->nrises_sofar ==0 && stresscur ==3)
@@ -488,7 +493,7 @@ fbfound:
 #endif /*NWS_US*/
 
 				targf0 += f0_phrase_position[pDphsettar->nrises_sofar];
-#ifdef NWS_US /*maybe in all cases*/
+#ifdef INTON_NWS /*maybe in all cases*/
 				if (pDph_t->clausenumber == 0  && pDphsettar->lastbound==1) /*one == comma*/
 					targf0 = targf0>>1;
 				
@@ -1140,7 +1145,7 @@ GERMAN
 #endif
 }
 			
-#ifdef NWS_US /*maybe in all cases*/
+#ifdef INTON_NWS /*maybe in all cases*/
 		
 				pDphsettar->lastbound=pDph_t->clausetype;
 #endif  

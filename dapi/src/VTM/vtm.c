@@ -109,6 +109,12 @@
 #include "vtmfunc.h"    /*  Functions used by the vocal tract model   */
 #include "tts.h"            /* MVP MI */
 #include "vtminst.h"    /* MVP MI */
+#ifndef OUT_SF
+#define OUT_SF 19	/* spare voice-block word (OUT_FNP, used only with NEW_VTM): pitch-period fraction */
+#endif
+#if defined(SING_STYLE) || defined(SMOOTHT0) || defined(GLIDEFIX)
+static S32 vtm_t0frac = 0, vtm_t0acc = 0, vtm_tot = 0, vtm_prev = 0; static int vtm_glide = 0;
+#endif
 #include "ttserr.h"
 
 
@@ -219,6 +225,41 @@ void getmax(S16 value,S16 *maxval);		// KSB - Added for testing of max value
 void setzeroabc(int f, int bw, int rnpg, short *sacoef,short *sbcoef,short *sccoef);//EAB 3/298 new coef for rnz
 void setabc(int f, int bw, short *acoef,short *bcoef,short *ccoef);
 
+#ifdef CLASSIC
+/* classic fix: the cascade resonator states saturate instead of wrapping, so an
+   overloaded resonator (very small or large head size) clips instead of flipping sign. */
+#define SAT16(x) ((S16)((x) > 32767 ? 32767 : ((x) < -32768 ? -32768 : (x))))
+#define CASCADE_FILTER( tp_input, tp_delay_1, tp_delay_2, tp_a, tp_b, tp_c ) \
+  temp1 = tp_c * (S32)tp_delay_2; \
+  tp_delay_2 = tp_delay_1; \
+  temp0 = tp_b * (S32)tp_delay_1; \
+  temp1 += temp0; \
+  temp0 = tp_a * (S32)tp_input; \
+  temp1 += temp0; \
+  temp1 >>= 12; \
+  tp_delay_1 = SAT16( temp1 );
+static S32 vtm_limiter_gain = 4096;	/* output peak limiter gain, Q12 */
+#ifdef HSFIX_WIDE
+/* Head-size fix, done as in the DTC-03 app: every resonator (cascade, nasal, parallel) runs with a
+   64-bit accumulator and keeps its full state instead of wrapping or clipping at 16 bits; only the
+   output word goes through the peak limiter. While every value fits in 16 bits the results are exactly
+   the original ones. */
+#undef CASCADE_FILTER
+#define CASCADE_FILTER( tp_input, tp_delay_1, tp_delay_2, tp_a, tp_b, tp_c ) \
+  { long long acc_ = (long long)tp_c * tp_delay_2 + (long long)tp_b * tp_delay_1 + (long long)tp_a * tp_input; \
+    tp_delay_2 = tp_delay_1; acc_ >>= 12; \
+    tp_delay_1 = (S32)( acc_ > 0x3fffffffLL ? 0x3fffffffLL : ( acc_ < -0x3fffffffLL ? -0x3fffffffLL : acc_ ) ); }
+#define WIDE_FILTER CASCADE_FILTER
+#endif
+#ifdef HSFIX_WIDE
+#define NARROW_OR_WIDE WIDE_FILTER
+#else
+#define NARROW_OR_WIDE two_pole_filter
+#endif
+#else
+#define CASCADE_FILTER two_pole_filter
+#endif
+
 /**********************************************************************/
 /**********************************************************************/
 /*  speech_waveform_generator                                         */
@@ -233,7 +274,11 @@ void speech_waveform_generator(LPTTS_HANDLE_T phTTS)
   S32 temp1;                                                     /* MVP MI moved from vtm.h */
   S16 b2p;       /*  Bandwidth of parallel 2th formant *//* MVP MI moved from vtm.h */
   S16 b3p;       /*  Bandwidth of parallel 3th formant *//* MVP MI moved from vtm.h */
+#ifdef CLASSIC
+  S32 out;       /*  classic fix: output kept in 32 bits until the limiter */
+#else
   S16 out;       /*  Output signal from the vocal tract model*/ 
+#endif
   S16 nsr4;      /*  Counter of 4 samples in glottal source loop        */ 
   U32 ns;        /*  Number of samples into current frame            */
   S16 r3pg;      /*  amp of parameter F3 for iir filter                 */
@@ -247,7 +292,11 @@ void speech_waveform_generator(LPTTS_HANDLE_T phTTS)
   S16 noisef;	
 #endif
   S16 about;     /*  Output signal from bypass path                     */
+#ifdef HSFIX_WIDE
+  S32 rnzout;
+#else
   S16 rnzout;    /*  Output signal from nasal zero                      */
+#endif
   S16 T0inS4;  /*  Voicing fund freq in Hz*10,      500 to 1650         */
 #ifdef NEW_VTM
   S16 FNPinHZ;   /*Frequency of moveable nasal formant*/
@@ -321,6 +370,12 @@ a speaker definition back into being real silence frames(which they are suppose 
 overhead fixing it here is just as functional as in PH but a lot safer and easier */
 
  
+#ifdef CLASSIC
+  /* classic fix: ldspdef counts the two silence frames after a speaker definition */
+   if(pVtm_t->ldspdef > 0)
+  {
+   pVtm_t->ldspdef++;
+#else
 	  if(pVtm_t->icnt >= 2)
 		  pVtm_t->icnt =0;
 
@@ -328,6 +383,7 @@ overhead fixing it here is just as functional as in PH but a lot safer and easie
   {
    pVtm_t->icnt++;
    pVtm_t->ldspdef=0;
+#endif
    variabpars[OUT_AV]=0;
    variabpars[OUT_AP]=0;
    variabpars[OUT_A2]=0;
@@ -337,6 +393,10 @@ overhead fixing it here is just as functional as in PH but a lot safer and easie
    variabpars[OUT_A6]=0;
    variabpars[OUT_AB]=0;
     pVtm_t->avlin = 0;
+#ifdef CLASSIC
+   if(pVtm_t->ldspdef >= 3)
+	   pVtm_t->ldspdef = -1;
+#endif
   }
 
 
@@ -364,7 +424,11 @@ overhead fixing it here is just as functional as in PH but a lot safer and easie
   {
   case SAMPLE_RATE_INCREASE:
 
+#ifdef CLASSIC
+    T0inS4 = ( pVtm_t->rate_scale * (S32)T0inS4 + 0x2000 ) >> 14;   /* classic fix: rounded */
+#else
     T0inS4 = frac1mul( pVtm_t->rate_scale, T0inS4 ) << 1;
+#endif
     break;
 
   case SAMPLE_RATE_DECREASE:
@@ -380,6 +444,21 @@ overhead fixing it here is just as functional as in PH but a lot safer and easie
 
     break;
   }
+#if defined(SING_STYLE) || defined(SMOOTHT0) || defined(GLIDEFIX)
+  /* Experimental singing builds: while singing, OUT_SF carries sixteenths of a quarter sample (at 10 kHz);
+   * the period then goes in exactly, the rate change's rounding included. Speech (OUT_SF = 0) is as before. */
+  vtm_t0frac = 0; vtm_glide = 0; vtm_prev = vtm_tot; vtm_tot = 16L * T0inS4;	/* (speech and held notes: the period as it is) */
+  if ( variabpars[OUT_SF] != 0 )
+  {
+    S32 tot = 16L * variabpars[OUT_T0] + (variabpars[OUT_SF] & 15);
+    if ( pVtm_t->uiSampleRateChange == SAMPLE_RATE_INCREASE ) tot = ( pVtm_t->rate_scale * tot ) >> 14;
+    else if ( pVtm_t->uiSampleRateChange == SAMPLE_RATE_DECREASE ) tot = ( pVtm_t->rate_scale * tot ) >> 15;
+    T0inS4 = (S16)(tot >> 4);
+    vtm_t0frac = tot & 15;
+    vtm_tot = tot;
+    vtm_glide = (variabpars[OUT_SF] & 0x200) != 0;
+  }
+#endif
 
   /********************************************************************/
   /*  Scale F1inHZ, F2inHZ, and F3inHZ up or down in frequency        */
@@ -519,8 +598,10 @@ overhead fixing it here is just as functional as in PH but a lot safer and easie
 	/*  set to 0 if "avlin" is zero, i.e. the glottal source is off.  */
 	/******************************************************************/
 
+#ifndef NOISE_MOD_0
 	if( pVtm_t->nper < pVtm_t->nmod )
 		noise >>= 1;
+#endif
 
 #else
     pVtm_t->randomx = pVtm_t->randomx * ranmul + ranadd;
@@ -555,8 +636,10 @@ overhead fixing it here is just as functional as in PH but a lot safer and easie
     /*  set to 0 if "avlin" is zero, i.e. the glottal source is off.  */
     /******************************************************************/
 
+#ifndef NOISE_MOD_0  /* noise modulation 0: breathiness/aspiration noise not reduced during the glottal period */
     if ( pVtm_t->nper < pVtm_t->nmod )
 	noise >>= 1;
+#endif
 #endif //new_noise/else
 
     /******************************************************************/
@@ -706,6 +789,15 @@ overhead fixing it here is just as functional as in PH but a lot safer and easie
 #else
 	pVtm_t->T0 = T0inS4;
 #endif
+#if defined(SING_STYLE) || defined(SMOOTHT0) || defined(GLIDEFIX)
+	if ( vtm_glide && vtm_prev > 0 )
+	{	/* glide fix: this pulse's period slides from last frame's to this frame's, then the fraction carries */
+		S32 ti = vtm_prev + ( (vtm_tot - vtm_prev) * (S32)ns ) / (S32)pVtm_t->uiNumberOfSamplesPerFrame, q;
+		vtm_t0acc += ti; q = vtm_t0acc >> 4; vtm_t0acc -= q << 4; pVtm_t->T0 = (S16)q;
+	}
+	else
+	{ S32 q; vtm_t0acc += vtm_t0frac; q = vtm_t0acc >> 4; vtm_t0acc -= q << 4; pVtm_t->T0 += (S16)q; }
+#endif
 			      /*  more than 1 period in cur frame.    */
 	pVtm_t->T0 += frac4mul( pVtm_t->t0jitr, pVtm_t->T0 ); /*  Add jitter, if any.        */
 	
@@ -715,7 +807,11 @@ overhead fixing it here is just as functional as in PH but a lot safer and easie
 	/*  aturb1 is the Speaker definition breathiness coeficient   */
 	/**************************************************************/
 
+#ifdef CLASSIC
+	pVtm_t->aturb1 = pVtm_t->Aturb << 2;	/* classic fix: breathiness range as in 4.41 */
+#else
 	pVtm_t->aturb1 = pVtm_t->Aturb ;
+#endif
 
 	if ( F1inHZ < 250 )
 	  F1inHZ = 250;
@@ -955,48 +1051,32 @@ voice=pVtm_t->rtd1;
 	else if(glotnoise > 0)/* eab 4/16/98 for debug kater can be just else*/
 		glotnoise = 0;
 	noiseac = frac1mul( (glotnoise ), noise  );
+#ifdef HSFIX_WIDE
+	voice = SAT16( (S32)voice + noiseac );
+#else
 	voice += noiseac;
+#endif
 #else
 	voice += frac1mul( pVtm_t->aturb1, noise );
-#endif	
-
-    /******************************************************************/
-    /*  Set variable gain of voicing.                                 */
-    /*  24-Jul-85  "avlin" moved to "avlind" after half a period.     */
-    /******************************************************************/
-
+#endif
+#ifdef HSFIX_WIDE
+    voice = SAT16( frac4mul( pVtm_t->avlind, voice ) );
+    voice = SAT16( (S32)voice + frac1mul( APlin, noise ) );
+    temp1 = pVtm_t->rnzc * (S32)pVtm_t->rnzd2 + pVtm_t->rnzb * (S32)pVtm_t->rnzd1 + pVtm_t->rnza * (S32)voice;
+    pVtm_t->rnzd2 = pVtm_t->rnzd1; pVtm_t->rnzd1 = voice;
+    rnzout = temp1 >> 12;
+#else
     voice = frac4mul( pVtm_t->avlind, voice );
-
-    /******************************************************************/
-    /*  Add aspiration to voicing.                                    */
-    /******************************************************************/
-
     voice += frac1mul( APlin, noise );
-	
-    /******************************************************************/
-    /******************************************************************/
-    /*                                                                */
-    /*  CASCADE VOCAL TRACT, EXCITED BY LARYNGEAL SOURCES             */
-    /*                                                                */
-    /*  Nasal antiresonator, then formants fnp, f5c, f4c, F3inHZ      */
-    /*  F2inHZ, and F1inHZ                                            */
-    /*                                                                */
-    /******************************************************************/
-    /******************************************************************/
-
-    /******************************************************************/
-    /*  Nasal Antiresonator of Cascade Vocal Tract:                   */
-    /*  rnzout = (rnza * voice) + (rnzb * rnzd1) + (rnzc * rnzd2)     */
-    /******************************************************************/
-
     two_zero_filter( voice, rnzout, pVtm_t->rnzd1, pVtm_t->rnzd2, pVtm_t->rnza, pVtm_t->rnzb, pVtm_t->rnzc );
+#endif
 
     /******************************************************************/
     /*  Nasal Resonator of Cascade Vocal Tract                        */
     /*  output is rnpd1.                                              */
     /******************************************************************/
 
-    two_pole_filter( rnzout, pVtm_t->rnpd1, pVtm_t->rnpd2, pVtm_t->rnpa, pVtm_t->rnpb, pVtm_t->rnpc );
+    NARROW_OR_WIDE( rnzout, pVtm_t->rnpd1, pVtm_t->rnpd2, pVtm_t->rnpa, pVtm_t->rnpb, pVtm_t->rnpc );
 
 
 #ifdef LOWER_YET
@@ -1009,11 +1089,16 @@ voice=pVtm_t->rtd1;
 
     if ( pKsd_t->uiSampleRate > 9500 )
     {
-      two_pole_filter( pVtm_t->rnpd1, pVtm_t->r5cd1, pVtm_t->r5cd2, pVtm_t->R5ca, pVtm_t->R5cb, pVtm_t->R5cc );
+      CASCADE_FILTER( pVtm_t->rnpd1, pVtm_t->r5cd1, pVtm_t->r5cd2, pVtm_t->R5ca, pVtm_t->R5cb, pVtm_t->R5cc );
     }
     else
     {
+#ifdef CLASSIC
+      temp1 = ( pVtm_t->R5ca * (S32)pVtm_t->rnpd1 ) >> 13;
+      pVtm_t->r5cd1 = SAT16( temp1 );
+#else
       pVtm_t->r5cd1 = frac4mul( pVtm_t->R5ca, pVtm_t->rnpd1 ) >> 1;
+#endif
     }
 
     /******************************************************************/
@@ -1021,7 +1106,7 @@ voice=pVtm_t->rtd1;
     /*  output is r4cd1.                                              */
     /******************************************************************/
 
-    two_pole_filter( pVtm_t->r5cd1, pVtm_t->r4cd1, pVtm_t->r4cd2, pVtm_t->R4ca, pVtm_t->R4cb, pVtm_t->R4cc );
+    CASCADE_FILTER( pVtm_t->r5cd1, pVtm_t->r4cd1, pVtm_t->r4cd2, pVtm_t->R4ca, pVtm_t->R4cb, pVtm_t->R4cc );
 
 
 #endif
@@ -1030,7 +1115,7 @@ voice=pVtm_t->rtd1;
     /*  output is r3cd1.                                              */
     /******************************************************************/
 
-    two_pole_filter( pVtm_t->r4cd1, pVtm_t->r3cd1, pVtm_t->r3cd2, pVtm_t->R3ca, pVtm_t->r3cb, pVtm_t->r3cc );
+    CASCADE_FILTER( pVtm_t->r4cd1, pVtm_t->r3cd1, pVtm_t->r3cd2, pVtm_t->R3ca, pVtm_t->r3cb, pVtm_t->r3cc );
 
 
     /******************************************************************/
@@ -1038,14 +1123,14 @@ voice=pVtm_t->rtd1;
     /*  output is r2cd1.                                              */
     /******************************************************************/
 
-    two_pole_filter( pVtm_t->r3cd1, pVtm_t->r2cd1, pVtm_t->r2cd2, pVtm_t->R2ca, pVtm_t->r2cb, pVtm_t->r2cc );
+    CASCADE_FILTER( pVtm_t->r3cd1, pVtm_t->r2cd1, pVtm_t->r2cd2, pVtm_t->R2ca, pVtm_t->r2cb, pVtm_t->r2cc );
 
     /******************************************************************/
     /*  First Formant of Cascade Vocal Tract                          */
     /*  output is r1cd1.                                              */
     /******************************************************************/
 
-    two_pole_filter( pVtm_t->r2cd1, pVtm_t->r1cd1, pVtm_t->r1cd2, pVtm_t->R1ca, pVtm_t->r1cb, pVtm_t->r1cc );
+    CASCADE_FILTER( pVtm_t->r2cd1, pVtm_t->r1cd1, pVtm_t->r1cd2, pVtm_t->R1ca, pVtm_t->r1cb, pVtm_t->r1cc );
     out = pVtm_t->r1cd1;
 
     /******************************************************************/
@@ -1064,7 +1149,11 @@ voice=pVtm_t->rtd1;
     /*  Sixth Formant of Parallel Vocal Tract                         */
     /******************************************************************/
 
-    two_pole_filter( noise, pVtm_t->r6pd1, pVtm_t->r6pd2, r6pa,r6pb, r6pc );
+#ifdef CLASSIC
+    NARROW_OR_WIDE( noise, pVtm_t->r6pd1, pVtm_t->r6pd2, r6pa, pVtm_t->r6pb, pVtm_t->r6pc );
+#else
+    NARROW_OR_WIDE( noise, pVtm_t->r6pd1, pVtm_t->r6pd2, r6pa,r6pb, r6pc );
+#endif
 
     out = pVtm_t->r6pd1 - out;
 #ifndef LOWEST
@@ -1076,7 +1165,7 @@ voice=pVtm_t->rtd1;
 
     if ( pKsd_t->uiSampleRate > 9600 )
     {
-      two_pole_filter( noise, pVtm_t->r5pd1, pVtm_t->r5pd2, r5pa, pVtm_t->R5pb, pVtm_t->r5pc );
+      NARROW_OR_WIDE( noise, pVtm_t->r5pd1, pVtm_t->r5pd2, r5pa, pVtm_t->R5pb, pVtm_t->r5pc );
     }
     else
     {
@@ -1089,7 +1178,7 @@ voice=pVtm_t->rtd1;
     /*  Fourth Formant of Parallel Vocal Tract                        */
     /******************************************************************/
 
-    two_pole_filter( noise, pVtm_t->r4pd1, pVtm_t->r4pd2, r4pa, pVtm_t->R4pb, pVtm_t->r4pc );
+    NARROW_OR_WIDE( noise, pVtm_t->r4pd1, pVtm_t->r4pd2, r4pa, pVtm_t->R4pb, pVtm_t->r4pc );
 
     out = pVtm_t->r4pd1 - out;
 #endif
@@ -1097,7 +1186,7 @@ voice=pVtm_t->rtd1;
     /*  Third Formant of Parallel Vocal Tract                         */
     /******************************************************************/
 
-    two_pole_filter( noise, pVtm_t->r3pd1, pVtm_t->r3pd2, r3pa, r3pb, r3pc );
+    NARROW_OR_WIDE( noise, pVtm_t->r3pd1, pVtm_t->r3pd2, r3pa, r3pb, r3pc );
 
     out = pVtm_t->r3pd1 - out;
 
@@ -1105,7 +1194,7 @@ voice=pVtm_t->rtd1;
     /*  Second Formant of Parallel Vocal Tract                        */
     /******************************************************************/
 
-    two_pole_filter( noise, pVtm_t->r2pd1, pVtm_t->r2pd2, r2pa, r2pb, r2pc );
+    NARROW_OR_WIDE( noise, pVtm_t->r2pd1, pVtm_t->r2pd2, r2pa, r2pb, r2pc );
 
     out = pVtm_t->r2pd1 - out;
 
@@ -1168,6 +1257,41 @@ by 3 db by simply limiting peak excursions whwen they occur */
 		{
 	    pVtm_t->iwave[ns] = sabs;
 		}
+	}
+#elif defined(CLASSIC)
+	/* classic fix: fade the output to zero over ~0.1 s in silence (no voicing, silence
+	   phoneme) so a frame boundary can't leave a step, then a peak limiter in place of the
+	   hard clip: above full scale the gain drops just enough and recovers slowly, below full
+	   scale the output is the same as the old "clip to +-16383, times 2". */
+	if ( pVtm_t->avlind == 0 && (variabpars[OUT_PH] & 0xff) == 0 )
+	{
+		pVtm_t->fade += 4;
+		if ( pVtm_t->fade >= 4096 )
+			pVtm_t->fade = 4096;
+		out = ( out * (4096 - pVtm_t->fade) ) >> 12;
+	}
+	else
+		pVtm_t->fade = 0;
+#ifdef LANG_OUT_GAIN
+	/* other languages: their ROM tables are quieter than the US ones; bring the level up (Q12) */
+	out = (S32)(((long long)out * LANG_OUT_GAIN) >> 12);
+#endif
+	{
+		S32 mag, g;
+		if ( out > 0x3ffff )  out = 0x3ffff;
+		if ( out < -0x3ffff ) out = -0x3ffff;
+		out += out;
+		mag = out < 0 ? -out : out;
+		g = vtm_limiter_gain + 2;
+		if ( g > 4096 ) g = 4096;
+		if ( mag > 0x7ffe )
+		{
+			S32 q = (S32)( 0x7ffe000UL / (U32)mag );
+			if ( q < g ) g = q;
+		}
+		vtm_limiter_gain = g;
+		out = ( out * g ) >> 12;
+		pVtm_t->iwave[ns] = SAT16( out );
 	}
 #else //COMPRESSION
     if ( out > 16383 )
@@ -1279,6 +1403,9 @@ void read_speaker_definition(LPTTS_HANDLE_T phTTS)
   /*  Zero Vocal-Tract-Model parameters.                              */
   /********************************************************************/
 	pVtm_t->ldspdef=1;	 /* flag that we loaded a speaker def eab 10/96*/
+#ifdef CLASSIC
+	pVtm_t->fade = 0;
+#endif
 	pVtm_t->r2pd1 = 0;    /*  Last output sample from parallel 2nd formant        */
 	pVtm_t->r2pd2 = 0;    /*  Second-previous output sample                       */
 
@@ -1348,6 +1475,10 @@ void read_speaker_definition(LPTTS_HANDLE_T phTTS)
   ranmul = 20077;
   ranadd = 12345;
   */
+#ifdef CLASSIC
+  ranmul = 20077;
+  ranadd = 12345;
+#endif
   /********************************************************************/
   /*  Constants used to filter the noise.                             */
   /********************************************************************/
@@ -1358,18 +1489,27 @@ void read_speaker_definition(LPTTS_HANDLE_T phTTS)
 
     pVtm_t->noiseb = -2913;
     /*noisec = 1499; */
+#ifdef CLASSIC
+    noisec = 1499;
+#endif
     break;
 
   case SAMPLE_RATE_DECREASE:
 
     pVtm_t->noiseb = -1873;
     /*noisec = 1499;*/
+#ifdef CLASSIC
+    noisec = 1499;
+#endif
     break;
 
   case NO_SAMPLE_RATE_CHANGE:
 
     pVtm_t->noiseb = -2913;
     /*noisec = 1499;*/
+#ifdef CLASSIC
+    noisec = 1499;
+#endif
     break;
 
   default:
@@ -1383,6 +1523,10 @@ void read_speaker_definition(LPTTS_HANDLE_T phTTS)
   /********************************************************************/
 
   /*pVtm_t->r6pb = -5702;*/     /* MVP : moved as a local constant */
+#ifdef CLASSIC
+  pVtm_t->r6pb = -5702;
+  pVtm_t->r6pc = -1995;
+#endif
   /*r6pc = -1995;                */     /* MVP : moved as a local constant */
 
   /********************************************************************/
@@ -1447,6 +1591,21 @@ void read_speaker_definition(LPTTS_HANDLE_T phTTS)
 
   f5c = ((SP_CHIP *)spdeftochip)->r5cb;   /*  3                       */
   b5c = ((SP_CHIP *)spdeftochip)->r5cc;   /*  4                       */
+#ifdef HSFIX_WIDE
+  /* F4/F5 zap as in the DTC-03 app: besides the zap above 4500 (in 10 kHz units), F5 is also switched
+     off above 4300 when it is within 500 Hz of F4, since the two together peak near 5 kHz (the head-size
+     whistle). No standard voice reaches it. */
+  {
+    S32 f4u = f4c, f5u = f5c;
+    if ( pVtm_t->uiSampleRateChange == SAMPLE_RATE_INCREASE )
+    { f4u = frac1mul( pVtm_t->inv_rate_scale, f4u ); f5u = frac1mul( pVtm_t->inv_rate_scale, f5u ); }
+    else if ( pVtm_t->uiSampleRateChange == SAMPLE_RATE_DECREASE )
+    { f4u = frac1mul( pVtm_t->inv_rate_scale, f4u ) << 1; f5u = frac1mul( pVtm_t->inv_rate_scale, f5u ) << 1; }
+    S32 lim = ( pVtm_t->uiSampleRateChange == NO_SAMPLE_RATE_CHANGE ) ? 4701 : 4500;   /* zap limit, as in d2pole_cf45 */
+    if ( f5u > 4300 && f5u < lim && f4u < lim && f5u - f4u < 500 )
+      f5c = 6000;   /* above the zap limit at any rate */
+  }
+#endif
 
   d2pole_cf45(pVtm_t,&pVtm_t->R5cb, &pVtm_t->R5cc, f5c, b5c, 0 );
 
@@ -1568,8 +1727,12 @@ void read_speaker_definition(LPTTS_HANDLE_T phTTS)
   /*  Overall gain of voicing source relative to other sources        */
   /********************************************************************/
 
+#if defined(CLASSIC) && !defined(DTUSB_LIBGAIN)
+  avg = ((SP_CHIP *)spdeftochip)->azgain;       /*  21  classic fix: GV as given */
+#else
   avg = ((SP_CHIP *)spdeftochip)->azgain-2;     /*  21                  */
   if (avg<0) avg=0;
+#endif
   pVtm_t->avgain = amptable[avg];
 
   /********************************************************************/
@@ -1579,6 +1742,9 @@ void read_speaker_definition(LPTTS_HANDLE_T phTTS)
   apg = ((SP_CHIP *)spdeftochip)->apgain;     /*  22                  */
   pVtm_t->APgain = amptable[apg];
 
+#ifdef CLASSIC
+  pVtm_t->osgain = ((SP_CHIP *)spdeftochip)->osgain;
+#endif
   phTTS->pKernelShareData->uiCurrentSpeaker = (DWORD)((SP_CHIP *)spdeftochip)->speaker;
 #ifdef COMPRESSION
   // set the initial gain fairly low, it will quickly set itself.
@@ -1734,10 +1900,18 @@ void SetSampleRate( LPTTS_HANDLE_T phTTS, unsigned int uiSampRate )
     /*  Set the vocal tract model to 11 KHz.                          */
     /******************************************************************/
 
+#ifdef RATE10K
+    /*  10 kHz build: the vocal tract model runs at its native 10 kHz, as on the hardware (64 samples = 6.4 ms frame). */
+    pVtm_t->uiSampleRateChange = NO_SAMPLE_RATE_CHANGE;
+    pVtm_t->rate_scale = 16384;
+    pVtm_t->inv_rate_scale = 32767;
+    pVtm_t->uiNumberOfSamplesPerFrame = 64;
+#else
     pVtm_t->uiSampleRateChange = SAMPLE_RATE_INCREASE;
     pVtm_t->rate_scale = 18063;   /*  Equals 1.1 in Q14 format for 11 KHz.    */
     pVtm_t->inv_rate_scale = 29722;    /*  Equals 0.909 in Q15 format.        */
     pVtm_t->uiNumberOfSamplesPerFrame = 71;
+#endif
   }
   else
   {

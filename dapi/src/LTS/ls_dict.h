@@ -166,8 +166,8 @@ struct  dic_entry
 #define UDICT_HEAD      ((char far * far *)pKsd_t->udic[LANG_british])
 #define ADICT_HEAD      ((char far * far *)pKsd_t->adic[LANG_british])
 #else
-#define UDICT_HEAD      ((struct dic_entry far * far *)pKsd_t->udic[LANG_british])
-#define ADICT_HEAD      ((struct dic_entry far * far *)pKsd_t->adic[LANG_british])
+#define UDICT_HEAD      (*(struct dic_entry ***)&pKsd_t->udic[LANG_british])
+#define ADICT_HEAD      (*(struct dic_entry ***)&pKsd_t->adic[LANG_british])
 #endif
 #define DICT_ENTRY      pKsd_t->fdic_entries[LANG_british]
 #define UDICT_ENTRY     pKsd_t->udic_entries[LANG_british]
@@ -181,8 +181,8 @@ struct  dic_entry
 #define UDICT_HEAD      ((char far * far *)pKsd_t->udic[LANG_english])
 #define ADICT_HEAD      ((char far * far *)pKsd_t->adic[LANG_english])
 #else
-#define UDICT_HEAD      ((struct dic_entry far * far *)pKsd_t->udic[LANG_english])
-#define ADICT_HEAD      ((struct dic_entry far * far *)pKsd_t->adic[LANG_english])
+#define UDICT_HEAD      (*(struct dic_entry ***)&pKsd_t->udic[LANG_english])
+#define ADICT_HEAD      (*(struct dic_entry ***)&pKsd_t->adic[LANG_english])
 #endif
 #define DICT_ENTRY      pKsd_t->fdic_entries[LANG_english]
 #define UDICT_ENTRY     pKsd_t->udic_entries[LANG_english]
@@ -196,8 +196,8 @@ struct  dic_entry
 #define UDICT_HEAD      ((char far * far *)pKsd_t->udic[LANG_spanish])
 #define ADICT_HEAD      ((char far * far *)pKsd_t->adic[LANG_spanish])
 #else
-#define UDICT_HEAD      ((struct dic_entry far * far *)pKsd_t->udic[LANG_spanish])
-#define ADICT_HEAD      ((struct dic_entry far * far *)pKsd_t->adic[LANG_spanish])
+#define UDICT_HEAD      (*(struct dic_entry ***)&pKsd_t->udic[LANG_spanish])
+#define ADICT_HEAD      (*(struct dic_entry ***)&pKsd_t->adic[LANG_spanish])
 #endif
 #define DICT_ENTRY      pKsd_t->fdic_entries[LANG_spanish]
 #define UDICT_ENTRY     pKsd_t->udic_entries[LANG_spanish]
@@ -211,8 +211,8 @@ struct  dic_entry
 #define UDICT_HEAD      ((char far * far *)pKsd_t->udic[LANG_latin_american])
 #define ADICT_HEAD      ((char far * far *)pKsd_t->adic[LANG_latin_american])
 #else
-#define UDICT_HEAD      ((struct dic_entry far * far *)pKsd_t->udic[LANG_latin_american])
-#define ADICT_HEAD      ((struct dic_entry far * far *)pKsd_t->adic[LANG_latin_american])
+#define UDICT_HEAD      (*(struct dic_entry ***)&pKsd_t->udic[LANG_latin_american])
+#define ADICT_HEAD      (*(struct dic_entry ***)&pKsd_t->adic[LANG_latin_american])
 #endif
 #define DICT_ENTRY      pKsd_t->fdic_entries[LANG_latin_american]
 #define UDICT_ENTRY     pKsd_t->udic_entries[LANG_latin_american]
@@ -226,8 +226,8 @@ struct  dic_entry
 #define UDICT_HEAD      ((char far * far *)pKsd_t->udic[LANG_german])
 #define ADICT_HEAD      ((char far * far *)pKsd_t->adic[LANG_german])
 #else
-#define UDICT_HEAD      ((struct dic_entry far * far *)pKsd_t->udic[LANG_german])
-#define ADICT_HEAD      ((struct dic_entry far * far *)pKsd_t->adic[LANG_german])
+#define UDICT_HEAD      (*(struct dic_entry ***)&pKsd_t->udic[LANG_german])
+#define ADICT_HEAD      (*(struct dic_entry ***)&pKsd_t->adic[LANG_german])
 #endif
 #define DICT_ENTRY      pKsd_t->fdic_entries[LANG_german]
 #define UDICT_ENTRY     pKsd_t->udic_entries[LANG_german]
@@ -240,8 +240,8 @@ struct  dic_entry
 #define UDICT_HEAD      ((char far * far *)pKsd_t->udic[LANG_french])
 #define ADICT_HEAD      ((char far * far *)pKsd_t->adic[LANG_french])
 #else
-#define UDICT_HEAD      ((struct dic_entry far * far *)pKsd_t->udic[LANG_french])
-#define ADICT_HEAD      ((struct dic_entry far * far *)pKsd_t->adic[LANG_french])
+#define UDICT_HEAD      (*(struct dic_entry ***)&pKsd_t->udic[LANG_french])
+#define ADICT_HEAD      (*(struct dic_entry ***)&pKsd_t->adic[LANG_french])
 #endif
 #define DICT_ENTRY      pKsd_t->fdic_entries[LANG_french]
 #define UDICT_ENTRY     pKsd_t->udic_entries[LANG_french]

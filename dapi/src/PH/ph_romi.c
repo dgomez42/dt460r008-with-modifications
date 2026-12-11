@@ -44,7 +44,11 @@
 
 #include "ph_def.h"            
 #ifdef ENGLISH_US
-#include "p_us_rom.c"
+#ifdef ROM30
+#include "p_us_rom_30.c"    /* American build: the DECtalk 3.0 phoneme tables */
+#else
+#include "p_us_rom.c"       /* the DECtalk 4.60 R008 phoneme tables */
+#endif
 #endif
 #ifdef ENGLISH_UK
 #include "p_uk_rom.c"

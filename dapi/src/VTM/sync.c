@@ -405,6 +405,9 @@ OP_THREAD_ROUTINE(sync_main, LPTTS_HANDLE_T phTTS)
 			break;
 
 		  default:
+#ifdef DTUSB
+			{ extern void rt_index_mark(unsigned,unsigned); rt_index_mark((unsigned)dwSyncParams[0], (unsigned)dwSampleToWaitFor); }
+#endif
  			Report_TTS_Status(phTTS,phTTS->uiID_Index_Message,(WPARAM)TTS_INDEX_MARK,(LPARAM)dwSyncParams[0]);
 			break;
 		  } // switch

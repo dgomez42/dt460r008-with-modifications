@@ -127,34 +127,6 @@ extern unsigned char *par_illegal_cluster[];
 extern int _far par_dict_lookup(PKSD_T, char *, int);
 #endif
 
-#ifdef NEW_BINARY_PARSER
-#ifndef DEBUG
-static __inline void par_copy_index_list(pindex_data_t dest_index,
-								  int		    dest_pos,
-								  pindex_data_t src_index,
-								  int		    src_pos,
-								  int		    length)
-{
-	memcpy(dest_index[dest_pos].index,src_index[src_pos].index,length*sizeof(index_data_t));
-}
-static __inline void par_copy_index(pindex_data_t dest_index,
-							 int		   dest_pos,
-							 pindex_data_t src_index,
-							 int		   src_pos)
-{
-	memcpy(dest_index[dest_pos].index,src_index[src_pos].index,sizeof(index_data_t));
-}
-static __inline int par_is_index_set(pindex_data_t indexes,
-								int pos)
-{
-	if (indexes[pos].index[0]!=0 || indexes[pos].index[1]!=0 || indexes[pos].index[2]!=0)
-	{
-		return(1);
-	}
-	return(0);
-}
-#endif
-#endif
 
 /*
  *  Function Name: cm_text_get_word()  

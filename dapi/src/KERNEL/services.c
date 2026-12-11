@@ -237,8 +237,8 @@ void adjust_index( PKSD_T pKsd_t,unsigned int which, int direction, int del )
 	{
 	  if ( spc_pkt->data[5] >= which+(int)spc_pkt->data[6] )
 	  {
-	(int)spc_pkt->data[4] += direction;
-	(int)spc_pkt->data[6] += del;
+	spc_pkt->data[4] += direction;
+	spc_pkt->data[6] += del;
 	  }
 	  spc_pkt = spc_pkt->link;
 	}
@@ -271,8 +271,8 @@ void adjust_allo( PKSD_T pKsd_t,unsigned int which, int direction )
 	{
 	  if ((spc_pkt->data[5] >= which ))
 	  {
-	/* (int)spc_pkt->data[4] += direction; */
-	(int)spc_pkt->data[5] += direction;
+	/* spc_pkt->data[4] += direction; */
+	spc_pkt->data[5] += direction;
 	  }
 	  spc_pkt = spc_pkt->link;
 	}

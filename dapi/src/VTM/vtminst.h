@@ -61,6 +61,14 @@ extern S32 ranadd ;    /*  Magic constant to make next random number          */
 /*  Declare and initialize the sample rate scaling parameters.        */
 /**********************************************************************/
 
+#ifndef VTM_STATE_T_DEFINED
+#define VTM_STATE_T_DEFINED
+#ifdef HSFIX_WIDE
+typedef S32 VTM_STATE_T;   /* head-size fix (as in the DTC-03 app): resonator states keep their full value */
+#else
+typedef S16 VTM_STATE_T;
+#endif
+#endif
 typedef struct VTD_T {
 	S16 rnpmax;			/*maximum value within filter of casade rnp*/
 	S16 rnzmax;			/*maximum value within filter of casade rnz*/
@@ -332,41 +340,41 @@ S16     sGain;  // tek 12oct98 for compression
 
 /* MURTHY : START FROM HERE .......START....START FROM HERE */
 
-S16 r2pd1;    /*  Last output sample from parallel 2nd formant        */
-S16 r2pd2;    /*  Second-previous output sample                       */
+VTM_STATE_T r2pd1;    /*  Last output sample from parallel 2nd formant        */
+VTM_STATE_T r2pd2;    /*  Second-previous output sample                       */
 
-S16 r3pd1;    /*  Last output sample from parallel 3rd formant        */
-S16 r3pd2;    /*  Second-previous output sample                       */
+VTM_STATE_T r3pd1;    /*  Last output sample from parallel 3rd formant        */
+VTM_STATE_T r3pd2;    /*  Second-previous output sample                       */
 
-S16 r4pd1;    /*  Last output sample from parallel 4th formant        */
-S16 r4pd2;    /*  Second-previous output sample                       */
+VTM_STATE_T r4pd1;    /*  Last output sample from parallel 4th formant        */
+VTM_STATE_T r4pd2;    /*  Second-previous output sample                       */
 
-S16 r5pd1;    /*  Last output sample from parallel 5th formant        */
-S16 r5pd2;    /*  Second-previous output sample                       */
+VTM_STATE_T r5pd1;    /*  Last output sample from parallel 5th formant        */
+VTM_STATE_T r5pd2;    /*  Second-previous output sample                       */
 
-S16 r6pd1;    /*  Last output sample from parallel 6th formant        */
-S16 r6pd2;    /*  Second-previous output sample                       */
+VTM_STATE_T r6pd1;    /*  Last output sample from parallel 6th formant        */
+VTM_STATE_T r6pd2;    /*  Second-previous output sample                       */
 
-S16 r1cd1;    /*  Last output sample from cascade 1st formant         */
-S16 r1cd2;    /*  Second-previous output sample                       */
+VTM_STATE_T r1cd1;    /*  Last output sample from cascade 1st formant         */
+VTM_STATE_T r1cd2;    /*  Second-previous output sample                       */
 
-S16 r2cd1;    /*  Last output sample from cascade 2nd formant         */
-S16 r2cd2;    /*  Second-previous output sample                       */
+VTM_STATE_T r2cd1;    /*  Last output sample from cascade 2nd formant         */
+VTM_STATE_T r2cd2;    /*  Second-previous output sample                       */
 
-S16 r3cd1;    /*  Last output sample from cascade 3rd formant         */
-S16 r3cd2;    /*  Second-previous output sample                       */
+VTM_STATE_T r3cd1;    /*  Last output sample from cascade 3rd formant         */
+VTM_STATE_T r3cd2;    /*  Second-previous output sample                       */
 
-S16 r4cd1;    /*  Last output sample from cascade 4th formant         */
-S16 r4cd2;    /*  Second-previous output sample                       */
+VTM_STATE_T r4cd1;    /*  Last output sample from cascade 4th formant         */
+VTM_STATE_T r4cd2;    /*  Second-previous output sample                       */
 
-S16 r5cd1;    /*  Last output sample from cascade 5th formant         */
-S16 r5cd2;    /*  Second-previous output sample                       */
+VTM_STATE_T r5cd1;    /*  Last output sample from cascade 5th formant         */
+VTM_STATE_T r5cd2;    /*  Second-previous output sample                       */
 
-S16 rnpd1;    /*  Last output sample from cascade nasal pole          */
-S16 rnpd2;    /*  Second-previous output sample                       */
+VTM_STATE_T rnpd1;    /*  Last output sample from cascade nasal pole          */
+VTM_STATE_T rnpd2;    /*  Second-previous output sample                       */
 
-S16 rnzd1;    /*  Last output sample from cascade nasal zero          */
-S16 rnzd2;    /*  Second-previous output sample                       */
+VTM_STATE_T rnzd1;    /*  Last output sample from cascade nasal zero          */
+VTM_STATE_T rnzd2;    /*  Second-previous output sample                       */
 
 S16 rlpd1;    /*  Last output sample from low-pass filter             */
 S16 rlpd2;    /*  Second-previous output sample                       */
@@ -525,6 +533,12 @@ S16 icnt;		/* EAB 05/21/97 Added for initalization of vtm after a speaker def lo
 /**********************************************************************/
 BOOL bDoTuning; // tek 28oct98 
 S16 TunerData[7];
+#ifdef CLASSIC
+S16 r6pb;	/* classic fix: parallel 6th formant "b" and "c" coefficients */
+S16 r6pc;
+S32 osgain;	/* output gain from the speaker definition (kept, not used by the VTM) */
+S16 fade;	/* silence fade-out, Q12 */
+#endif
 	
 } VTM_T,*PVTM_T, **PPVTM_T;
 

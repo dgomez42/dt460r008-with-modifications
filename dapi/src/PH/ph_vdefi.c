@@ -38,7 +38,9 @@
 
 #include "ph_def.h"
 
-#ifdef NEW_INTONATION
+#if defined(CLASSIC) && !defined(LANG_OWN_VDF)
+#include "p_us_vdf_ug.c"   /* classic fix: user-guide voices (every language: same voice definitions) */
+#elif defined(NEW_INTONATION)
 
 #ifdef ENGLISH_US
 #include "p_us_vdf1.c"

@@ -34,7 +34,11 @@
  */
   
 #ifdef ENGLISH_US
+#ifdef DTUSB_R11
+#include "p_us_st1_r11.c"	/* 4.60 R11 transitions */
+#else
 #include "p_us_st1.c"
+#endif
 #endif
 
 #ifdef ENGLISH_UK

@@ -442,7 +442,7 @@ void _far cm_pars_loop(LPTTS_HANDLE_T phTTS)
  *      Comments:
  *
  */
-static void cm_pars_proc_char(LPTTS_HANDLE_T phTTS,unsigned int c, 
+void cm_pars_proc_char(LPTTS_HANDLE_T phTTS,unsigned int c, 
 						char *cbuf,int *cbufcnt,
 						int *pcnt,int *isAdigit,
 						int *sndtel,int *modechng,
@@ -1652,7 +1652,7 @@ void cm_pars_new_state(PCMD_T pCmd_t, int state)
  *      Comments:
  *
  */
-static int cm_pars_icommand(PCMD_T pCmd_t)
+int cm_pars_icommand(PCMD_T pCmd_t)
 {
   if (pCmd_t->setv[pCmd_t->cmd_number].cmd[pCmd_t->cmd_count] == 0)
     {   
@@ -2087,7 +2087,7 @@ void TextToSpeechErrorHandler( LPTTS_HANDLE_T, UINT, MMRESULT );
  *      Comments:
  *
  */
-static void OutputCharacter( LPTTS_HANDLE_T phTTS,unsigned char c )
+void OutputCharacter( LPTTS_HANDLE_T phTTS,unsigned char c )
 {
   /*
     LPTTS_HANDLE_T phTTS;                                   MVP MI

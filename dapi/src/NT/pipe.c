@@ -452,96 +452,96 @@ void write_pipe( LPPIPE_T pPipe, void * pItems, UINT uiNumberToWrite )
     case BYTE_PIPE:
 
       for ( i = 0; i < uiRemaining; i++ )
-       *((BYTE_T *)pPipe->pInput)++ = *((BYTE_T *)pItems)++;
+       { *(BYTE_T *)pPipe->pInput = *(BYTE_T *)pItems; pPipe->pInput = (void*)((BYTE_T *)pPipe->pInput + 1); pItems = (void*)((BYTE_T *)pItems + 1); }
 
       pPipe->pInput = pPipe->pStart;
 
       for ( i = uiRemaining; i < uiNumberToWrite; i++ )
-       *((BYTE_T *)pPipe->pInput)++ = *((BYTE_T *)pItems)++;
+       { *(BYTE_T *)pPipe->pInput = *(BYTE_T *)pItems; pPipe->pInput = (void*)((BYTE_T *)pPipe->pInput + 1); pItems = (void*)((BYTE_T *)pItems + 1); }
 
       break;
 
     case WORD_PIPE:
 
       for ( i = 0; i < uiRemaining; i++ )
-       *((WORD_T *)pPipe->pInput)++ = *((WORD_T *)pItems)++;
+       { *(WORD_T *)pPipe->pInput = *(WORD_T *)pItems; pPipe->pInput = (void*)((WORD_T *)pPipe->pInput + 1); pItems = (void*)((WORD_T *)pItems + 1); }
 
       pPipe->pInput = pPipe->pStart;
 
       for ( i = uiRemaining; i < uiNumberToWrite; i++ )
-       *((WORD_T *)pPipe->pInput)++ = *((WORD_T *)pItems)++;
+       { *(WORD_T *)pPipe->pInput = *(WORD_T *)pItems; pPipe->pInput = (void*)((WORD_T *)pPipe->pInput + 1); pItems = (void*)((WORD_T *)pItems + 1); }
 
       break;
 
     case DWORD_PIPE:
 
       for ( i = 0; i < uiRemaining; i++ )
-       *((DWORD_T *)pPipe->pInput)++ = *((DWORD_T *)pItems)++;
+       { *(DWORD_T *)pPipe->pInput = *(DWORD_T *)pItems; pPipe->pInput = (void*)((DWORD_T *)pPipe->pInput + 1); pItems = (void*)((DWORD_T *)pItems + 1); }
 
       pPipe->pInput = pPipe->pStart;
 
       for ( i = uiRemaining; i < uiNumberToWrite; i++ )
-       *((DWORD_T *)pPipe->pInput)++ = *((DWORD_T *)pItems)++;
+       { *(DWORD_T *)pPipe->pInput = *(DWORD_T *)pItems; pPipe->pInput = (void*)((DWORD_T *)pPipe->pInput + 1); pItems = (void*)((DWORD_T *)pItems + 1); }
 
       break;
 
     case QWORD_PIPE:
 
       for ( i = 0; i < uiRemaining; i++ )
-       *((QWORD_T *)pPipe->pInput)++ = *((QWORD_T *)pItems)++;
+       { *(QWORD_T *)pPipe->pInput = *(QWORD_T *)pItems; pPipe->pInput = (void*)((QWORD_T *)pPipe->pInput + 1); pItems = (void*)((QWORD_T *)pItems + 1); }
 
       pPipe->pInput = pPipe->pStart;
 
       for ( i = uiRemaining; i < uiNumberToWrite; i++ )
-       *((QWORD_T *)pPipe->pInput)++ = *((QWORD_T *)pItems)++;
+       { *(QWORD_T *)pPipe->pInput = *(QWORD_T *)pItems; pPipe->pInput = (void*)((QWORD_T *)pPipe->pInput + 1); pItems = (void*)((QWORD_T *)pItems + 1); }
 
       break;
 
     case FLOAT_PIPE:
 
       for ( i = 0; i < uiRemaining; i++ )
-       *((float *)pPipe->pInput)++ = *((float *)pItems)++;
+       { *(float *)pPipe->pInput = *(float *)pItems; pPipe->pInput = (void*)((float *)pPipe->pInput + 1); pItems = (void*)((float *)pItems + 1); }
 
       pPipe->pInput = pPipe->pStart;
 
       for ( i = uiRemaining; i < uiNumberToWrite; i++ )
-       *((float *)pPipe->pInput)++ = *((float *)pItems)++;
+       { *(float *)pPipe->pInput = *(float *)pItems; pPipe->pInput = (void*)((float *)pPipe->pInput + 1); pItems = (void*)((float *)pItems + 1); }
 
       break;
 
     case DOUBLE_PIPE:
 
       for ( i = 0; i < uiRemaining; i++ )
-       *((double *)pPipe->pInput)++ = *((double *)pItems)++;
+       { *(double *)pPipe->pInput = *(double *)pItems; pPipe->pInput = (void*)((double *)pPipe->pInput + 1); pItems = (void*)((double *)pItems + 1); }
 
       pPipe->pInput = pPipe->pStart;
 
       for ( i = uiRemaining; i < uiNumberToWrite; i++ )
-       *((double *)pPipe->pInput)++ = *((double *)pItems)++;
+       { *(double *)pPipe->pInput = *(double *)pItems; pPipe->pInput = (void*)((double *)pPipe->pInput + 1); pItems = (void*)((double *)pItems + 1); }
 
       break;
 
     case VOID_PTR_PIPE:
 
       for ( i = 0; i < uiRemaining; i++ )
-       *((void **)pPipe->pInput)++ = *((void **)pItems)++;
+       { *(void **)pPipe->pInput = *(void **)pItems; pPipe->pInput = (void*)((void **)pPipe->pInput + 1); pItems = (void*)((void **)pItems + 1); }
 
       pPipe->pInput = pPipe->pStart;
 
       for ( i = uiRemaining; i < uiNumberToWrite; i++ )
-       *((void **)pPipe->pInput)++ = *((void **)pItems)++;
+       { *(void **)pPipe->pInput = *(void **)pItems; pPipe->pInput = (void*)((void **)pPipe->pInput + 1); pItems = (void*)((void **)pItems + 1); }
 
       break;
 
     default:
 
       for ( i = 0; i < uiRemaining; i++ )
-       *((BYTE_T *)pPipe->pInput)++ = *((BYTE_T *)pItems)++;
+       { *(BYTE_T *)pPipe->pInput = *(BYTE_T *)pItems; pPipe->pInput = (void*)((BYTE_T *)pPipe->pInput + 1); pItems = (void*)((BYTE_T *)pItems + 1); }
 
       pPipe->pInput = pPipe->pStart;
 
       for ( i = uiRemaining; i < uiNumberToWrite; i++ )
-       *((BYTE_T *)pPipe->pInput)++ = *((BYTE_T *)pItems)++;
+       { *(BYTE_T *)pPipe->pInput = *(BYTE_T *)pItems; pPipe->pInput = (void*)((BYTE_T *)pPipe->pInput + 1); pItems = (void*)((BYTE_T *)pItems + 1); }
 
       break;
     }
@@ -563,56 +563,56 @@ void write_pipe( LPPIPE_T pPipe, void * pItems, UINT uiNumberToWrite )
     case BYTE_PIPE:
 
       for ( i = 0; i < uiNumberToWrite; i++ )
-       *((BYTE_T *)pPipe->pInput)++ = *((BYTE_T *)pItems)++;
+       { *(BYTE_T *)pPipe->pInput = *(BYTE_T *)pItems; pPipe->pInput = (void*)((BYTE_T *)pPipe->pInput + 1); pItems = (void*)((BYTE_T *)pItems + 1); }
 
       break;
 
     case WORD_PIPE:
 
       for ( i = 0; i < uiNumberToWrite; i++ )
-       *((WORD_T *)pPipe->pInput)++ = *((WORD_T *)pItems)++;
+       { *(WORD_T *)pPipe->pInput = *(WORD_T *)pItems; pPipe->pInput = (void*)((WORD_T *)pPipe->pInput + 1); pItems = (void*)((WORD_T *)pItems + 1); }
 
       break;
 
     case DWORD_PIPE:
 
       for ( i = 0; i < uiNumberToWrite; i++ )
-       *((DWORD_T *)pPipe->pInput)++ = *((DWORD_T *)pItems)++;
+       { *(DWORD_T *)pPipe->pInput = *(DWORD_T *)pItems; pPipe->pInput = (void*)((DWORD_T *)pPipe->pInput + 1); pItems = (void*)((DWORD_T *)pItems + 1); }
 
       break;
 
     case QWORD_PIPE:
 
       for ( i = 0; i < uiNumberToWrite; i++ )
-       *((QWORD_T *)pPipe->pInput)++ = *((QWORD_T *)pItems)++;
+       { *(QWORD_T *)pPipe->pInput = *(QWORD_T *)pItems; pPipe->pInput = (void*)((QWORD_T *)pPipe->pInput + 1); pItems = (void*)((QWORD_T *)pItems + 1); }
 
       break;
 
     case FLOAT_PIPE:
 
       for ( i = 0; i < uiNumberToWrite; i++ )
-       *((float *)pPipe->pInput)++ = *((float *)pItems)++;
+       { *(float *)pPipe->pInput = *(float *)pItems; pPipe->pInput = (void*)((float *)pPipe->pInput + 1); pItems = (void*)((float *)pItems + 1); }
 
       break;
 
     case DOUBLE_PIPE:
 
       for ( i = 0; i < uiNumberToWrite; i++ )
-       *((double *)pPipe->pInput)++ = *((double *)pItems)++;
+       { *(double *)pPipe->pInput = *(double *)pItems; pPipe->pInput = (void*)((double *)pPipe->pInput + 1); pItems = (void*)((double *)pItems + 1); }
 
       break;
 
     case VOID_PTR_PIPE:
 
       for ( i = 0; i < uiNumberToWrite; i++ )
-       *((void **)pPipe->pInput)++ = *((void **)pItems)++;
+       { *(void **)pPipe->pInput = *(void **)pItems; pPipe->pInput = (void*)((void **)pPipe->pInput + 1); pItems = (void*)((void **)pItems + 1); }
 
       break;
 
     default:
 
       for ( i = 0; i < uiNumberToWrite; i++ )
-       *((BYTE_T *)pPipe->pInput)++ = *((BYTE_T *)pItems)++;
+       { *(BYTE_T *)pPipe->pInput = *(BYTE_T *)pItems; pPipe->pInput = (void*)((BYTE_T *)pPipe->pInput + 1); pItems = (void*)((BYTE_T *)pItems + 1); }
 
       break;
     }
@@ -832,96 +832,96 @@ void read_pipe( LPPIPE_T pPipe, void * pItems, UINT uiNumberToRead )
     case BYTE_PIPE:
 
       for ( i = 0; i < uiRemaining; i++ )
-        *((BYTE_T *)pItems)++ = *((BYTE_T *)pPipe->pOutput)++;
+        { *(BYTE_T *)pItems = *(BYTE_T *)pPipe->pOutput; pItems = (void*)((BYTE_T *)pItems + 1); pPipe->pOutput = (void*)((BYTE_T *)pPipe->pOutput + 1); }
 
       pPipe->pOutput = pPipe->pStart;
 
       for ( i = uiRemaining; i < uiNumberToRead; i++ )
-        *((BYTE_T *)pItems)++ = *((BYTE_T *)pPipe->pOutput)++;
+        { *(BYTE_T *)pItems = *(BYTE_T *)pPipe->pOutput; pItems = (void*)((BYTE_T *)pItems + 1); pPipe->pOutput = (void*)((BYTE_T *)pPipe->pOutput + 1); }
 
       break;
 
     case WORD_PIPE:
 
       for ( i = 0; i < uiRemaining; i++ )
-        *((WORD_T *)pItems)++ = *((WORD_T *)pPipe->pOutput)++;
+        { *(WORD_T *)pItems = *(WORD_T *)pPipe->pOutput; pItems = (void*)((WORD_T *)pItems + 1); pPipe->pOutput = (void*)((WORD_T *)pPipe->pOutput + 1); }
 
       pPipe->pOutput = pPipe->pStart;
 
       for ( i = uiRemaining; i < uiNumberToRead; i++ )
-        *((WORD_T *)pItems)++ = *((WORD_T *)pPipe->pOutput)++;
+        { *(WORD_T *)pItems = *(WORD_T *)pPipe->pOutput; pItems = (void*)((WORD_T *)pItems + 1); pPipe->pOutput = (void*)((WORD_T *)pPipe->pOutput + 1); }
 
       break;
 
     case DWORD_PIPE:
 
       for ( i = 0; i < uiRemaining; i++ )
-        *((DWORD_T *)pItems)++ = *((DWORD_T *)pPipe->pOutput)++;
+        { *(DWORD_T *)pItems = *(DWORD_T *)pPipe->pOutput; pItems = (void*)((DWORD_T *)pItems + 1); pPipe->pOutput = (void*)((DWORD_T *)pPipe->pOutput + 1); }
 
       pPipe->pOutput = pPipe->pStart;
 
       for ( i = uiRemaining; i < uiNumberToRead; i++ )
-        *((DWORD_T *)pItems)++ = *((DWORD_T *)pPipe->pOutput)++;
+        { *(DWORD_T *)pItems = *(DWORD_T *)pPipe->pOutput; pItems = (void*)((DWORD_T *)pItems + 1); pPipe->pOutput = (void*)((DWORD_T *)pPipe->pOutput + 1); }
 
       break;
 
     case QWORD_PIPE:
 
       for ( i = 0; i < uiRemaining; i++ )
-        *((QWORD_T *)pItems)++ = *((QWORD_T *)pPipe->pOutput)++;
+        { *(QWORD_T *)pItems = *(QWORD_T *)pPipe->pOutput; pItems = (void*)((QWORD_T *)pItems + 1); pPipe->pOutput = (void*)((QWORD_T *)pPipe->pOutput + 1); }
 
       pPipe->pOutput = pPipe->pStart;
 
       for ( i = uiRemaining; i < uiNumberToRead; i++ )
-        *((QWORD_T *)pItems)++ = *((QWORD_T *)pPipe->pOutput)++;
+        { *(QWORD_T *)pItems = *(QWORD_T *)pPipe->pOutput; pItems = (void*)((QWORD_T *)pItems + 1); pPipe->pOutput = (void*)((QWORD_T *)pPipe->pOutput + 1); }
 
       break;
 
     case FLOAT_PIPE:
 
       for ( i = 0; i < uiRemaining; i++ )
-        *((float *)pItems)++ = *((float *)pPipe->pOutput)++;
+        { *(float *)pItems = *(float *)pPipe->pOutput; pItems = (void*)((float *)pItems + 1); pPipe->pOutput = (void*)((float *)pPipe->pOutput + 1); }
 
       pPipe->pOutput = pPipe->pStart;
 
       for ( i = uiRemaining; i < uiNumberToRead; i++ )
-        *((float *)pItems)++ = *((float *)pPipe->pOutput)++;
+        { *(float *)pItems = *(float *)pPipe->pOutput; pItems = (void*)((float *)pItems + 1); pPipe->pOutput = (void*)((float *)pPipe->pOutput + 1); }
 
       break;
 
     case DOUBLE_PIPE:
 
       for ( i = 0; i < uiRemaining; i++ )
-        *((double *)pItems)++ = *((double *)pPipe->pOutput)++;
+        { *(double *)pItems = *(double *)pPipe->pOutput; pItems = (void*)((double *)pItems + 1); pPipe->pOutput = (void*)((double *)pPipe->pOutput + 1); }
 
       pPipe->pOutput = pPipe->pStart;
 
       for ( i = uiRemaining; i < uiNumberToRead; i++ )
-        *((double *)pItems)++ = *((double *)pPipe->pOutput)++;
+        { *(double *)pItems = *(double *)pPipe->pOutput; pItems = (void*)((double *)pItems + 1); pPipe->pOutput = (void*)((double *)pPipe->pOutput + 1); }
 
       break;
 
     case VOID_PTR_PIPE:
 
       for ( i = 0; i < uiRemaining; i++ )
-        *((void **)pItems)++ = *((void **)pPipe->pOutput)++;
+        { *(void **)pItems = *(void **)pPipe->pOutput; pItems = (void*)((void **)pItems + 1); pPipe->pOutput = (void*)((void **)pPipe->pOutput + 1); }
 
       pPipe->pOutput = pPipe->pStart;
 
       for ( i = uiRemaining; i < uiNumberToRead; i++ )
-        *((void **)pItems)++ = *((void **)pPipe->pOutput)++;
+        { *(void **)pItems = *(void **)pPipe->pOutput; pItems = (void*)((void **)pItems + 1); pPipe->pOutput = (void*)((void **)pPipe->pOutput + 1); }
 
       break;
 
     default:
 
       for ( i = 0; i < uiRemaining; i++ )
-        *((BYTE_T *)pItems)++ = *((BYTE_T *)pPipe->pOutput)++;
+        { *(BYTE_T *)pItems = *(BYTE_T *)pPipe->pOutput; pItems = (void*)((BYTE_T *)pItems + 1); pPipe->pOutput = (void*)((BYTE_T *)pPipe->pOutput + 1); }
 
       pPipe->pOutput = pPipe->pStart;
 
       for ( i = uiRemaining; i < uiNumberToRead; i++ )
-        *((BYTE_T *)pItems)++ = *((BYTE_T *)pPipe->pOutput)++;
+        { *(BYTE_T *)pItems = *(BYTE_T *)pPipe->pOutput; pItems = (void*)((BYTE_T *)pItems + 1); pPipe->pOutput = (void*)((BYTE_T *)pPipe->pOutput + 1); }
 
       break;
     }
@@ -943,56 +943,56 @@ void read_pipe( LPPIPE_T pPipe, void * pItems, UINT uiNumberToRead )
     case BYTE_PIPE:
 
       for ( i = 0; i < uiNumberToRead; i++ )
-        *((BYTE_T *)pItems)++ = *((BYTE_T *)pPipe->pOutput)++;
+        { *(BYTE_T *)pItems = *(BYTE_T *)pPipe->pOutput; pItems = (void*)((BYTE_T *)pItems + 1); pPipe->pOutput = (void*)((BYTE_T *)pPipe->pOutput + 1); }
 
       break;
 
     case WORD_PIPE:
 
       for ( i = 0; i < uiNumberToRead; i++ )
-        *((WORD_T *)pItems)++ = *((WORD_T *)pPipe->pOutput)++;
+        { *(WORD_T *)pItems = *(WORD_T *)pPipe->pOutput; pItems = (void*)((WORD_T *)pItems + 1); pPipe->pOutput = (void*)((WORD_T *)pPipe->pOutput + 1); }
 
       break;
 
     case DWORD_PIPE:
 
       for ( i = 0; i < uiNumberToRead; i++ )
-        *((DWORD_T *)pItems)++ = *((DWORD_T *)pPipe->pOutput)++;
+        { *(DWORD_T *)pItems = *(DWORD_T *)pPipe->pOutput; pItems = (void*)((DWORD_T *)pItems + 1); pPipe->pOutput = (void*)((DWORD_T *)pPipe->pOutput + 1); }
 
       break;
 
     case QWORD_PIPE:
 
       for ( i = 0; i < uiNumberToRead; i++ )
-        *((QWORD_T *)pItems)++ = *((QWORD_T *)pPipe->pOutput)++;
+        { *(QWORD_T *)pItems = *(QWORD_T *)pPipe->pOutput; pItems = (void*)((QWORD_T *)pItems + 1); pPipe->pOutput = (void*)((QWORD_T *)pPipe->pOutput + 1); }
 
       break;
 
     case FLOAT_PIPE:
 
       for ( i = 0; i < uiNumberToRead; i++ )
-        *((float *)pItems)++ = *((float *)pPipe->pOutput)++;
+        { *(float *)pItems = *(float *)pPipe->pOutput; pItems = (void*)((float *)pItems + 1); pPipe->pOutput = (void*)((float *)pPipe->pOutput + 1); }
 
       break;
 
     case DOUBLE_PIPE:
 
       for ( i = 0; i < uiNumberToRead; i++ )
-        *((double *)pItems)++ = *((double *)pPipe->pOutput)++;
+        { *(double *)pItems = *(double *)pPipe->pOutput; pItems = (void*)((double *)pItems + 1); pPipe->pOutput = (void*)((double *)pPipe->pOutput + 1); }
 
       break;
 
     case VOID_PTR_PIPE:
 
       for ( i = 0; i < uiNumberToRead; i++ )
-        *((void **)pItems)++ = *((void **)pPipe->pOutput)++;
+        { *(void **)pItems = *(void **)pPipe->pOutput; pItems = (void*)((void **)pItems + 1); pPipe->pOutput = (void*)((void **)pPipe->pOutput + 1); }
 
       break;
 
     default:
 
       for ( i = 0; i < uiNumberToRead; i++ )
-        *((BYTE_T *)pItems)++ = *((BYTE_T *)pPipe->pOutput)++;
+        { *(BYTE_T *)pItems = *(BYTE_T *)pPipe->pOutput; pItems = (void*)((BYTE_T *)pItems + 1); pPipe->pOutput = (void*)((BYTE_T *)pPipe->pOutput + 1); }
 
       break;
     }

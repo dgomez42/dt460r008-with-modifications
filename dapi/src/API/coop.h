@@ -125,7 +125,7 @@
 #ifndef COOP_H
 #define COOP_H
 
-//#define GWMICRO
+#define GWMICRO	/* registry names of the GW Micro OEM build, so settings of an installed DECtalk 4.60 are not read */
 
 #ifdef TYPING_MODE
 #ifndef ACCESS32

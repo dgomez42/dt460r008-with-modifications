@@ -55,7 +55,7 @@ extern unsigned char par_lower[];
  *
  */
 
-static int cm_phon_lookup_asc(LPTTS_HANDLE_T phTTS, unsigned int ph)
+int cm_phon_lookup_asc(LPTTS_HANDLE_T phTTS, unsigned int ph)
 {
 	int	i;
 	unsigned char 	_far *ascky;
@@ -95,7 +95,7 @@ static int cm_phon_lookup_asc(LPTTS_HANDLE_T phTTS, unsigned int ph)
  *
  */
 
-static int cm_phon_lookup_arpa(LPTTS_HANDLE_T phTTS, unsigned int ph1, unsigned int ph2)
+int cm_phon_lookup_arpa(LPTTS_HANDLE_T phTTS, unsigned int ph1, unsigned int ph2)
 {
 	int	i,size;
 	unsigned char _far *arpa;
@@ -129,6 +129,19 @@ static int cm_phon_lookup_arpa(LPTTS_HANDLE_T phTTS, unsigned int ph1, unsigned 
 			return(1);
 		}
 	}
+		/* DEC_Y_ALIAS: Digital spells the glide [y]; the 4.6x table only has "yx". Accept a lone y as yx, like the DEC builds. */
+	if(ph1 == 'y')
+	{
+		for(i=0; i<size; i+=2)
+		{
+			if(arpa[i] == 'y' && arpa[i+1] == 'x')
+			{
+				PUSH_PHONE = i/2;
+				return(1);
+			}
+		}
+	}
+
 	return(0);
 }
 
@@ -150,7 +163,7 @@ static int cm_phon_lookup_arpa(LPTTS_HANDLE_T phTTS, unsigned int ph1, unsigned 
  *
  */
 
-static int cm_phon_param_check(LPTTS_HANDLE_T phTTS, unsigned int c)
+int cm_phon_param_check(LPTTS_HANDLE_T phTTS, unsigned int c)
 {
 
 	/*
@@ -245,7 +258,7 @@ static int cm_phon_param_check(LPTTS_HANDLE_T phTTS, unsigned int c)
  *
  */
 
-static void cm_phon_flush(LPTTS_HANDLE_T phTTS)
+void cm_phon_flush(LPTTS_HANDLE_T phTTS)
 {
 	PKSD_T pKsd_t = phTTS->pKernelShareData;
 	PCMD_T pCmd_t = phTTS->pCMDThreadData; 

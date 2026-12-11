@@ -1152,7 +1152,11 @@ MMRESULT TextToSpeechStartupEx( LPTTS_HANDLE_T * pphTTS,
 	pKsd_t->wbreak = FALSE;
 	pKsd_t->text_flush = FALSE;
 	pKsd_t->async_change = FALSE;
+	#ifdef RATE10K
+	pKsd_t->SamplePeriod = 1.0E-4 ;
+#else
 	pKsd_t->SamplePeriod = 9.07029478458E-5 ;  /* Initialize sample period */
+#endif  /* Initialize sample period */
 	pKsd_t->spc_pkt_save = NULL_SPC_PACKET;
 	pKsd_t->loaded_languages = NULL;           //MVP:05/10/96 Fixed an exception(When DECtalk runs on a machine without audio card)
 	/********************************************************************/
@@ -5650,6 +5654,9 @@ MMRESULT TextToSpeechGetCaps( LPTTS_CAPS_T pTTScaps )
 	pTTScaps->dwNumberOfLanguages = 1;
 	pTTScaps->lpLanguageParamsArray = LanguageParamsArray;
 	pTTScaps->dwSampleRate = 11025;
+#ifdef RATE10K
+	pTTScaps->dwSampleRate = PC_SAMPLE_RATE;
+#endif
 	pTTScaps->dwMinimumSpeakingRate = MIN_SPEAKING_RATE;
 	pTTScaps->dwMaximumSpeakingRate = MAX_SPEAKING_RATE;
 	pTTScaps->dwNumberOfPredefinedSpeakers = WENDY + 1;
@@ -7539,14 +7546,14 @@ static OP_THREAD_ROUTINE(TextToSpeechThreadMain, LPTTS_HANDLE_T phTTS)
 			
 			while (( uiLength > MAX_TEXT_WRITE_LENGTH ) && ( ! (pKsd_t->halting )))
 			{
-#ifdef 0
+#if 0
 				nbytes =
 					uiLength > MAX_TEXT_WRITE_LENGTH ? MAX_TEXT_WRITE_LENGTH : uiLength;
 #endif
 				write_pipe( pKsd_t->cmd_pipe, pText, MAX_TEXT_WRITE_LENGTH );
 				uiLength -= MAX_TEXT_WRITE_LENGTH;
 				pText += MAX_TEXT_WRITE_LENGTH;
-#ifdef 0
+#if 0
 				if ( nbw != nbytes )
 					break;
 #endif
@@ -9211,7 +9218,7 @@ MMRESULT TextToSpeechGetFeatures(void)
 }
 
 #ifdef WIN32
-U32 TextToSpeechEnumLangs(LPLANG_ENUM *langs) {
+DWORD TextToSpeechEnumLangs(LPLANG_ENUM *langs) {
 	LPVERSION_INFO verinfo;
 	
 	if (((*langs) = malloc(sizeof(LANG_ENUM))) == NULL)	return 0;

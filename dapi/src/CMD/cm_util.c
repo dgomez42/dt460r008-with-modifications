@@ -317,7 +317,11 @@ void cm_util_say_string(PKSD_T pKsd_t, unsigned char _far *instr, short mode)
  *
  */
 
+#ifdef LANG_TONE_AMP
+#define TONE_AMPLITUDE LANG_TONE_AMP   /* other-language modules: start-up beep at the original firmware level */
+#else
 #define TONE_AMPLITUDE 32767
+#endif
 
 int cm_util_dtpc_tones( LPTTS_HANDLE_T phTTS,
 						unsigned int key,

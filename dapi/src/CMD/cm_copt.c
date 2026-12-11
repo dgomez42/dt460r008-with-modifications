@@ -2728,7 +2728,11 @@ int cm_cmd_stress(LPTTS_HANDLE_T phTTS)
 	return(CMD_success);
 }
 #ifndef MSDOS
+#ifdef LANG_TONE_AMP
+#define  TONE_AMPLITUDE  LANG_TONE_AMP   /* other-language modules: [:tone] at the original start-up beep level */
+#else
 #define  TONE_AMPLITUDE  32767
+#endif
 /*
  *      Function Name: cm_cmd_tone()
  *
@@ -2917,6 +2921,11 @@ int cm_cmd_dial(LPTTS_HANDLE_T phTTS)
   /********************************************************************/
 
   pChar = pCmd_t->pString[0];
+#ifdef CLASSIC
+  /* classic fix: [:dial:1234] (no space) leaves no string - don't crash */
+  if ( pChar == NULL )
+	return( CMD_bad_string );
+#endif
 
   while ( *pChar != '\0' )
   {

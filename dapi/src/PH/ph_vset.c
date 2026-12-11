@@ -319,7 +319,11 @@ void setspdef (LPTTS_HANDLE_T phTTS)
 		pDph_t->p_locus = femloc;	   			/* Use FEMALE tables */
 		pDph_t->p_diph = femdip;
 		pDph_t->p_tar = femtar;
+#if defined(CLASSIC) && !defined(DTUSB_LIBGAIN)
+		pDph_t->p_amp = femamp;		/* classic fix: female amplitude table */
+#else
 		pDph_t->p_amp = malamp;
+#endif
 	}
 #ifdef Old_malamp_and_femamp
 
@@ -354,7 +358,12 @@ void setspdef (LPTTS_HANDLE_T phTTS)
 	pDph_t->spdeflaxprcnt = pDph_t->curspdef[SP_LX] * 41;	/* degree of lax breathiness */
 	pDph_t->spdeftltoff = (pDph_t->curspdef[SP_SM] * 25) / 100;		/* SM (%) -> dB tilt    */
 	/* printf("WA?br  %d \n",pDph_t->curspdef[SP_BR]); */
+#ifdef CLASSIC
+	/* classic fix: wider breathiness range (BR^2 * 2, as in 4.41) */
+	pDph_t->spdefb1off = (unsigned short)(pDph_t->curspdef[SP_BR] * pDph_t->curspdef[SP_BR]) << 1;
+#else
 	pDph_t->spdefb1off = (pDph_t->curspdef[SP_BR] * pDph_t->curspdef[SP_BR]) >> 1;
+#endif
 	pDph_t->spdefb1off += 4096;		   						/* BR -> B1-offset      */
 	/* BR=55 -> scale B1 by 2.5 factor      */
 	/* BR= 0 -> scale B1 by 1.0 factor      */
@@ -420,7 +429,11 @@ void setspdef (LPTTS_HANDLE_T phTTS)
 	}
 	spdef->r4pb = pDph_t->curspdef[SP_P4];	/* F7 -> F4p            */
 	spdef->r5pb = pDph_t->curspdef[SP_P5];	/* F8 -> F5p            */
+#ifdef CLASSIC
+	spdef->t0jit = pDph_t->curspdef[SP_LA] * 8;		/* classic fix: LA -> LA/4096 of T0 (as in 4.41) */
+#else
 	spdef->t0jit = pDph_t->curspdef[SP_LA]; //* 8;		/* LA -> LA/4096 of T0  */
+#endif
 	spdef->r5ca = pDph_t->curspdef[SP_G1];	/* G1 -> G1 in dB       */
 	spdef->r4ca = pDph_t->curspdef[SP_G2];	/* G2 -> G2 in dB       */
 	spdef->r3ca = pDph_t->curspdef[SP_G3];	/* G3 -> G3 in dB       */
@@ -455,6 +468,12 @@ void setspdef (LPTTS_HANDLE_T phTTS)
 #ifndef MSDOS
 	spdef->osgain = pDph_t->curspdef[SP_OS];	/* BH Added speaker to packet *//* GH -> GH  */
 	spdef->speaker = pDph_t->curspdef[SP_NM];	/* BH Added speaker to packet *//* GH -> GH  */
+#endif
+#if defined(CLASSIC) && !defined(DTUSB_LIBGAIN)
+	/* classic fix: classic amplitudes - loudness, frication and aspiration 4 dB down */
+	spdef->r1ca -= 4;
+	spdef->afgain -= 4;
+	spdef->apgain -= 4;
 #endif
 
 #ifdef SEPARATE_PROCESSESdi

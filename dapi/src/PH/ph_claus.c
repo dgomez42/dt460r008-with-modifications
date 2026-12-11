@@ -303,7 +303,11 @@ void phclause (LPTTS_HANDLE_T phTTS)
 #endif
 /* GL 04/21/1997  add this for OSF build */
 #if defined (WIN32) || defined (__osf__) || defined (__linux__)
+#ifdef WRAP463
+					check_index (phTTS, pDph_t->nphone);	/* the 4.63 wrapper takes the handle */
+#else
 					check_index (pKsd_t, pDph_t->nphone);
+#endif
 #endif
 			pDph_t->nphone++;
 
@@ -609,9 +613,17 @@ static void send_pars (LPTTS_HANDLE_T phTTS)
 
 	  //printf("tiltin %d tilt out %d\n", pDph_t->parstochip[OUT_TLT],pDph_t->delaypars[OUT_TLT]);
 
+#ifndef DTC03DSP	/* the DTC-03 DSP takes the tilt as the DTC-03 sends it (down to 0); the 12 dB floor is for the software vocal tract */
 		if(pDph_t->delaypars[OUT_TLT] <12)
 			pDph_t->delaypars[OUT_TLT]=12;
+#endif
 		pDph_t->delaypars[OUT_T0] = pDph_t->parstochip[OUT_T0];
+#ifndef OUT_SF
+#define OUT_SF 19	/* spare voice-block word (OUT_FNP, used only with NEW_VTM): pitch-period fraction */
+#endif
+#if defined(SING_STYLE) || defined(SMOOTHT0) || defined(GLIDEFIX)
+		pDph_t->delaypars[OUT_SF] = pDph_t->parstochip[OUT_SF];
+#endif
 
 		/* 
 		 * Panic halt. Kill off this clause. The SPC handler notes that

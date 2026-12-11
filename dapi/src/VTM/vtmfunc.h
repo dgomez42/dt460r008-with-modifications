@@ -110,6 +110,24 @@ S16 d2pole_cf45( PVTM_T pVtm_t,
   /*  Zap resonator if center frequency above maximum frequency.      */ 
   /********************************************************************/
 
+#ifdef HSFIX_WIDE
+  /* At 10 kHz (the DTC-03's rate) F4/F5 are handled as on the hardware: the firmware's own zap
+     resonator (F 2500 / B 2048) only above 4700 Hz, as in the DTC-03 app. The software's zap at 4500
+     (a flat pass-through) made Wendy, Ursula and Frank 6-10 dB too loud at 10 kHz, because their
+     F4/F5 near 4500 Hz are real resonances on the hardware. 11 kHz is unchanged. */
+  if ( pVtm_t->uiSampleRateChange == NO_SAMPLE_RATE_CHANGE && frequency > 4700 )
+  {
+    frequency = 2500;
+    bandwidth = 2048;
+  }
+  if ( pVtm_t->uiSampleRateChange != NO_SAMPLE_RATE_CHANGE && frequency >= 4500 )
+  {
+    *bcoef = 0;
+    *ccoef = 0;
+  }
+  else
+  {
+#else
   if ( frequency >= 4500 )
   {
     *bcoef = 0;
@@ -117,6 +135,7 @@ S16 d2pole_cf45( PVTM_T pVtm_t,
   }
   else
   {
+#endif
     /******************************************************************/
     /*  calculate radius = exp( -pi * T * bandwidth ).                */
     /******************************************************************/
@@ -203,8 +222,15 @@ S16 d2pole_cf123( PVTM_T pVtm_t,
 
   if ( frequency >= 4500 )
   {
+#ifdef CLASSIC
+    /* classic fix: the tables are in 10 kHz units, so zap to 5000/2500 at any rate
+       (uiSampleRate/2 ran past the end of cosine_table at 11025 Hz) */
+    frequency = 5000;
+    bandwidth = 2500;
+#else
     frequency = pKsd_t->uiSampleRate >> 1;
     bandwidth = pKsd_t->uiSampleRate >> 2;
+#endif
   }
 
   /********************************************************************/
