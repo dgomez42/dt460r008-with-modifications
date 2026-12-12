@@ -1271,8 +1271,46 @@ void f_fprintf(char *str)
  *      Comments:
  *
  */
+#ifdef CANADA
+/* Canadian raising: the "ow" diphthong (AW) before a voiceless consonant becomes AH + UW, as in the
+ * Canadian dictionary's "about" (xb'^ut): out, house, south, shout, couch, doubt ... but not houses, loud, cow. */
+static short can_hold[8]; static int can_n;
+void ls_util_write_pipe_raw(PKSD_T pKsd_t, short *phone, short count);
+static int can_unvoiced(int v) { return v == 45 || v == 47 || v == 49 || v == 37 || v == 39 || v == 41 || v == 43 || v == 54; }
 void ls_util_write_pipe(PKSD_T pKsd_t, short *phone, short count)
 {
+	int q;
+	short f = (short)(0x1E << PSFONT);
+	if (can_n)	/* holding an AW (and maybe boundaries after it) */
+	{
+		int v = phone[0] & PVALUE;
+		int isph = (count == 1 && (phone[0] & PFONT) == f && !(phone[0] & 0xE000));
+		if (isph && (v == 108 || v == 109) && can_n < 8) { can_hold[can_n++] = phone[0]; return; }
+		if (isph && v < 57 && can_unvoiced(v))
+		{
+			short ah = f | 9, uw = f | 14;
+			ls_util_write_pipe_raw(pKsd_t, &ah, 1);
+			ls_util_write_pipe_raw(pKsd_t, &uw, 1);
+			for (q = 1; q < can_n; q++) ls_util_write_pipe_raw(pKsd_t, &can_hold[q], 1);
+		}
+		else
+			for (q = 0; q < can_n; q++) ls_util_write_pipe_raw(pKsd_t, &can_hold[q], 1);
+		can_n = 0;
+	}
+	if (count == 1 && (phone[0] & PFONT) == f && !(phone[0] & 0xE000) && (phone[0] & PVALUE) == 8)
+	{
+		can_hold[0] = phone[0]; can_n = 1; return;
+	}
+	ls_util_write_pipe_raw(pKsd_t, phone, count);
+}
+void ls_util_write_pipe_raw(PKSD_T pKsd_t, short *phone, short count)
+#else
+void ls_util_write_pipe(PKSD_T pKsd_t, short *phone, short count)
+#endif
+{
+#ifdef CAN_DEBUG
+	{ int q; for (q = 0; q < count; q++) fprintf(stderr, "%d\n", phone[q]); }
+#endif
 		
         P_PIPE  kinp;
 		int i;

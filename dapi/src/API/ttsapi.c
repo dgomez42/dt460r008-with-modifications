@@ -9138,7 +9138,11 @@ DWORD TextToSpeechVersionEx(LPVERSION_INFO *ver)
 				sprintf(DECtalk_Version_String,"%s %s",DTALK_STR_VERSION, CUSTR_STR_VERSION);
 				sprintf(DECtalk_Language_String, "ER: Error");
 #ifdef ENGLISH_US
+#ifdef CANADA
+				sprintf(DECtalk_Language_String, "CA: Canadian English");
+#else
 				sprintf(DECtalk_Language_String, "US: American English");
+#endif
 #endif
 #ifdef SPANISH_LA
 				sprintf(DECtalk_Language_String, "LA: Latin American Spanish");

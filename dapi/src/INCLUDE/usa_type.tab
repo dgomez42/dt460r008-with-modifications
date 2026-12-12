@@ -146,7 +146,11 @@ unsigned char _far *usa_type[] =	{
 	":d'^bL*y`u",			/* Upper case W */
 	":'Eks",			/* Upper case X */
 	":w'A",				/* Upper case Y */
+#ifdef CANADA
+	":z'Ed",				/* Upper case Z: zed */
+#else
 	":z'i",				/* Upper case Z */
+#endif
 	"l'Eft skw'Er#br`@k|t",		/* Left bracket */
 	"b'@ksl`@S",			/* Back slash */
 	"r'At skw'Er#br`@k|t",		/* Right bracket */
@@ -184,7 +188,11 @@ unsigned char _far *usa_type[] =	{
 	"d'^bL*y`u",			/* Lower case W */
 	"'Eks",				/* Lower case X */
 	"w'A",				/* Lower case Y */
+#ifdef CANADA
+	"z'Ed",				/* Lower case Z: zed */
+#else
 	"z'i",				/* Lower case Z */
+#endif
 	"l'Eft k'Rli#br`@k|t",		/* Left brace */
 	"v'Rt|kL b'ar",			/* Vertical line */
 	"r'At k'Rli#br`@k|t",		/* Right brace */

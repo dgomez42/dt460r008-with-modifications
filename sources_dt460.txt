@@ -73,3 +73,4 @@ vtm/vtm.c
 vtm/vtmiont.c
 api/us_norm.c
 api/dt460front.c
+api/canada_norm.c

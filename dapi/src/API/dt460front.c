@@ -5,7 +5,8 @@
  *   - the audio device stays open between utterances (no click/beep), unless the caller
  *     asks for DO_NOT_USE_AUDIO_DEVICE
  *   - [:spf n] commands sent by later programs (a command 4.60 doesn't have) are dropped instead of spoken
- *   - American text normalization before the engine sees the text (USNORM, us_norm.c)
+ *   - text normalization before the engine sees the text: Canadian (CANADA, canada_norm.c) or
+ *     American (USNORM, us_norm.c)
  * The other entry points are the engine's own (dectalk.def). Version answers stay 4.60's.
  */
 #include <windows.h>
@@ -96,9 +97,14 @@ static int is_spf(const char *p, const char **end)		/* p at '[' */
 	*end = q + 1;
 	return 1;
 }
-#if defined(USNORM)
+#if defined(CANADA) || defined(USNORM)
+#ifdef CANADA
+char *can_norm(const char *t);
+#define TEXT_NORM can_norm	/* Canadian DECtalk: postal codes, provinces, metric units, ISO dates ... (canada_norm.c) */
+#else
 char *us_norm(const char *t);
 #define TEXT_NORM us_norm	/* American text: states, ZIP codes, phone numbers, dates, units (us_norm.c) */
+#endif
 static DWORD speak_f(void *h, const char *t, DWORD fl);
 DWORD __cdecl px_TextToSpeechSpeakF(void *h, const char *t, DWORD fl)
 {

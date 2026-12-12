@@ -1,3 +1,10 @@
+# DECtalk 4.60 R008, Canadian build (canadian branch)
+
+This branch builds the Canadian DECtalk: the DECtalk 4.60 R008 phoneme tables, the Canadian dictionary
+(`dic_dt460/dtalk_ca.dic`), "zed", Canadian raising, and Canadian text normalization (`API/canada_norm.c`:
+postal codes, provinces, metric units, dates). Everything else is as in the American build described below
+(the master branch), and `./build_dt460.sh` writes `out_dt460/ca[_nws]/<rate> kHz/`.
+
 # DECtalk 4.60 R008, American build
 
 This is the DECtalk 4.60 R008 source (from [datajake1999/dt460r008](https://github.com/datajake1999/dt460r008)),

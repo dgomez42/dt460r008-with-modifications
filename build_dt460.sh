@@ -3,8 +3,9 @@
 #
 #   ./build_dt460.sh [--rate 11|10] [--nws]
 #
-#   American DECtalk: DECtalk 3.0 phoneme tables (PH/p_us_rom_30.c), American text normalization (us_norm.c),
-#   American dictionary (dic_dt460/dtalk_us.dic)
+#   Canadian DECtalk (canadian branch): DECtalk 4.60 R008 phoneme tables, Canadian text normalization
+#   (canada_norm.c: postal codes, provinces, metric units, dates), "zed", Canadian raising, Canadian dictionary
+#   (dic_dt460/dtalk_ca.dic, installed as dtalk_us.dic)
 #   --rate 10      10 kHz output (default 11 kHz)
 #   --nws          the NWS (NOAA weather radio) build: its own timing, pauses and text rules, with the
 #                  regular 4.60 intonation (add XDEFS=-DNWS_INTONATION for the original NWS intonation)
@@ -12,7 +13,7 @@
 # Every build has the 4.60 text parser, intonation, timing and transitions; the voices from the DECtalk user
 # guide; exact A = 440 Hz singing with smooth glides; the classic (4.41) source tilt, so high sung notes are not
 # smoothed; the classic breathiness (BR) and laryngealization (LA) ranges; and the phoneme-entry and crash fixes.
-# See README.md. Output: out_dt460/us[_nws]/<rate> kHz/DECtalk.dll + dtalk_us.dic (dtalk_nws_us.dic for NWS).
+# See README.md. Output: out_dt460/ca[_nws]/<rate> kHz/DECtalk.dll + dtalk_us.dic (dtalk_nws_us.dic for NWS).
 #
 # Needs Linux x86_64 (or WSL/Docker), curl or wget, tar with xz, sha256sum. Downloads llvm-mingw 20241119
 # once into ./toolchain unless CC is set to an llvm-mingw i686-w64-mingw32-clang. The build is reproducible.
@@ -42,7 +43,7 @@ if [ -z "$CC" ]; then
 	CC=$HERE/toolchain/$PKG/bin/i686-w64-mingw32-clang
 fi
 
-NAME=us${NWS:+_nws}
+NAME=ca${NWS:+_nws}
 OUT="$HERE/out_dt460/$NAME/$RATE kHz"; W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
 mkdir -p "$OUT" "$W/obj"
 
@@ -55,7 +56,7 @@ find "$W/src" -type f \( -name '*.c' -o -name '*.h' -o -name '*.tab' \) -print0 
 DEFS="-DNDEBUG -DWIN32 -D_WINDOWS -Di386 -DBLD_DECTALK_DLL -DSTATIC_BUILD -DACNA -DENGLISH -DENGLISH_US"
 DEFS="$DEFS -DCLASSIC -DDTUSB_LIBGAIN -DHSFIX_WIDE -DSING_STYLE=12 -DGLIDEFIX -DA440CAL=cal_gfix_hc2_$RATE"
 [ $RATE = 10 ] && DEFS="$DEFS -DRATE10K"
-DEFS="$DEFS -DROM30 -DUSNORM"; DIC=dtalk_us.dic
+DEFS="$DEFS -DCANADA"; DIC=dtalk_ca.dic
 [ -n "$NWS" ] && DEFS="$DEFS -DNWSNOAA"
 DEFS="$DEFS $XDEFS"
 CFLAGS="-x c -O2 -w -fcommon -fgnu89-inline -fno-strict-aliasing -fwrapv -ffile-prefix-map=$W/= -D__USE_MINGW_ANSI_STDIO=0 -D_int64=__int64"
