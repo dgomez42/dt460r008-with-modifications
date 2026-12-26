@@ -35,7 +35,11 @@
 #define  DEFAULT_SAMPLE_RATE_SCALE  1.1025
 #define  DEFAULT_INVERSE_SAMPLE_RATE_SCALE  0.907029478458
 #define  DEFAULT_MAXIMUM_FREQUENCY 4961
+#ifdef RATESPLIT
+#define  MAXIMUM_FRAME_SIZE  320   /* speed split: frames up to 4.5 times as long at 20 wpm */
+#else
 #define  MAXIMUM_FRAME_SIZE  100
+#endif
 #define  DEFAULT_NUMBER_SAMPLES_PER_FRAME  71
 
 typedef short  S16_T;

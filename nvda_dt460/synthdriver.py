@@ -54,8 +54,8 @@ class SynthDriver(synthDriverHandler.SynthDriver):
 		("f", ("Frank", 155, 90)), ("d", ("Dennis", 110, 135)), ("k", ("Kit", 306, 210)),
 		("u", ("Ursula", 240, 135)), ("r", ("Rita", 106, 80)), ("w", ("Wendy", 200, 175)),
 	])
-	minRate = 75
-	maxRate = 600
+	minRate = 20
+	maxRate = 960
 
 	@classmethod
 	def check(cls):
