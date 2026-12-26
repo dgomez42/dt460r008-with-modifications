@@ -1,3 +1,4 @@
+#include "ratesplit.h"
 /**********************************************************************/
 /*                                                                    */
 /*  DECtalk Vocal Tract Model I/O for Windows/NT                      */
@@ -174,6 +175,9 @@ S32 ranadd ;    /*  Magic constant to make next random number          */
 /**********************************************************************/
 
 extern void speech_waveform_generator(LPTTS_HANDLE_T phTTS);
+#ifdef RATESPLIT
+extern int vtm_rs_nsamp;
+#endif
 #ifdef DTC03DSP
 /* The DTC-03's own speech DSP is the vocal tract: the speaker definitions and parameter frames go to the
    23-229/230 DSP program (run in dsp03.c) exactly as the DTC-03's 80186 sends them, and its 10 kHz
@@ -776,12 +780,47 @@ DWORD vtm_main( LPTTS_HANDLE_T phTTS )
 	      }
 	      if (0)
 #else
+#ifdef RATESPLIT
+	      /* slower than the phonetics go (75 wpm): instead of one long frame, as many frames of the normal length
+	         as the rate needs, their parameters gliding from the last frame's to this one's, so nothing holds still
+	         and then jumps (that was a tiny stutter) */
+	      {
+	        static S16 rs_prev[21]; static int rs_have = 0; static S32 rs_acc = 0;
+	        S32 req = pKsd_t->sprate_req, eff = pKsd_t->sprate;
+	        S16 cur[21]; int k_;
+	        for ( k_ = 0; k_ < 21; k_++ ) cur[k_] = pVtm_t->parambuff[k_ + 1];
+	        if ( req < eff && req > 0 && !( cur[19] & 0x500 )	/* OUT_SF */ && rs_have )
+	        {
+	          S32 tot = ( ( 4096L * eff ) / req ) + rs_acc, n_ = tot >> 12, j_;
+	          rs_acc = tot & 4095;
+	          if ( n_ < 1 ) n_ = 1;
+	          for ( j_ = 1; j_ <= n_; j_++ )
+	          {
+	            for ( k_ = 0; k_ <= OUT_B3; k_++ )
+	              pVtm_t->parambuff[k_ + 1] = (S16) ( rs_prev[k_] + ( ( (S32) cur[k_] - rs_prev[k_] ) * j_ ) / n_ );
+	            for ( k_ = OUT_B3 + 1; k_ < 21; k_++ ) pVtm_t->parambuff[k_ + 1] = cur[k_];
+	            speech_waveform_generator(phTTS);
+	            if ( j_ < n_ )
+	              OutputData( phTTS, pVtm_t->iwave, vtm_rs_nsamp, (DWORD)cur[OUT_PH], (DWORD)cur[OUT_DU] );
+	          }
+	        }
+	        else
+	          speech_waveform_generator(phTTS);
+	        for ( k_ = 0; k_ < 21; k_++ ) rs_prev[k_] = cur[k_];
+	        rs_have = 1;
+	      }
+#else
 	      speech_waveform_generator(phTTS);
+#endif
 #endif
 	      
 	      OutputData( phTTS,
 			  pVtm_t->iwave,
+#ifdef RATESPLIT
+			  vtm_rs_nsamp,
+#else
 			  pVtm_t->uiNumberOfSamplesPerFrame,
+#endif
 			  (DWORD)pVtm_t->parambuff[OUT_PH+1],
 			  (DWORD)pVtm_t->parambuff[OUT_DU+1] );
 #ifdef TYPING_MODE

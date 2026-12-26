@@ -624,6 +624,13 @@ static void send_pars (LPTTS_HANDLE_T phTTS)
 #if defined(SING_STYLE) || defined(SMOOTHT0) || defined(GLIDEFIX)
 		pDph_t->delaypars[OUT_SF] = pDph_t->parstochip[OUT_SF];
 #endif
+#ifdef RATESPLIT
+		/* speed split: sung frames are marked, so the vocal tract keeps their length at any speaking rate */
+		if (pDph_t->f0mode >= SINGING)
+			pDph_t->delaypars[OUT_SF] |= 0x400;
+		else
+			pDph_t->delaypars[OUT_SF] &= ~0x400;
+#endif
 
 		/* 
 		 * Panic halt. Kill off this clause. The SPC handler notes that

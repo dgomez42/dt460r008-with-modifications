@@ -1,3 +1,4 @@
+#include "ratesplit.h"
 /* 
  ***********************************************************************
  *
@@ -701,14 +702,14 @@ int phsort (LPTTS_HANDLE_T phTTS)
 		}
 
 		/* Replace weak boundaries by stronger ones at slow rates */
-		if (pKsd_t->sprate <= 120)
+		if (RS_PHRASE(pKsd_t->sprate) <= 120)
 		{
 			if ((pDph_t->symbols[n] == VPSTART) || (pDph_t->symbols[n] == PPSTART))
 			{
 				pDph_t->symbols[n] = COMMA;
 			}
 		}
-		else if (pKsd_t->sprate <= 140)
+		else if (RS_PHRASE(pKsd_t->sprate) <= 140)
 		{
 			if (pDph_t->symbols[n] == PPSTART)
 			{
@@ -2265,14 +2266,14 @@ a stress*/
 #endif
 		}
 		/* Replace weak boundaries by stronger ones at slow rates */
-		if (pKsd_t->sprate <= 120)
+		if (RS_PHRASE(pKsd_t->sprate) <= 120)
 		{
 			if ((pDph_t->symbols[n] == VPSTART) || (pDph_t->symbols[n] == PPSTART))
 			{
 				pDph_t->symbols[n] = COMMA;
 			}
 		}
-		else if (pKsd_t->sprate <= 140)
+		else if (RS_PHRASE(pKsd_t->sprate) <= 140)
 		{
 			if (pDph_t->symbols[n] == PPSTART)
 			{

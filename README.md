@@ -17,8 +17,12 @@ changed so that a build gives an American DECtalk with the classic sound:
 - the classic (4.41) source tilt, so high sung notes are not smoothed;
 - the breathiness (BR) and laryngealization (LA) settings take effect, with their classic ranges
   (the baseline fall, BF, already worked);
-- phoneme-entry and crash fixes (`[:phoneme on][s<1,20>][s<1,20>]`, `[:dial:1234]`), the head-size fix and an
-  output limiter;
+- phoneme-entry and crash fixes (`[:phoneme on][s<1,20>][s<1,20>]`, `[:dial:1234]`) and an output limiter;
+- head size that changes smoothly from 65 to 145: each voice keeps its own loudness at every head size, without
+  clipping or squawks, and the default voices sound exactly as before;
+- a speaking rate from 20 to 960 words a minute: the phonetics work between 75 and 180 and faster or slower speech
+  plays the same frames shorter or longer, so fast speech no longer slurs and slow speech adds no extra phrase
+  breaks; sung notes keep their length at any rate;
 - American text normalization (states, ZIP codes, phone numbers, dates, units) and an expanded American dictionary;
 - no licence check: the DLL runs as soon as it is loaded.
 
@@ -63,7 +67,8 @@ Most changes are switched on by `-DCLASSIC` and the other options that `build_dt
 | User-guide voices | `PH/p_us_vdf_ug.c`, `PH/ph_vdefi.c` |
 | A440 singing, smooth glides (`SING_STYLE=12`, `A440CAL`, `GLIDEFIX`) | `PH/ph_drwt01.c`, `PH/sing_cal.h` |
 | Classic tilt, BR and LA ranges, female amplitudes | `PH/ph_draw.c`, `PH/ph_vset.c`, `VTM/vtm.c` |
-| Head size, output limiter, 10 kHz | `VTM/vtm.c`, `VTM/vtmfunc.h`, `VTM/vtminst.h`, `VTM/vtmiont.c`, `INCLUDE/samprate.h` |
+| Head size (per-voice level curve, bandwidths that follow the formants), output limiter, 10 kHz | `VTM/vtm.c`, `VTM/vtmfunc.h`, `VTM/hscurve*.h`, `VTM/vtminst.h`, `VTM/vtmiont.c`, `INCLUDE/samprate.h` |
+| Speaking rate 20 to 960 (speed split) | `INCLUDE/ratesplit.h`, `INCLUDE/kernel.h`, `PH/ph_task.c`, `PH/phinit.c`, `PH/ph_sort.c`, `PH/p_us_tim.c`, `PH/ph_claus.c`, `VTM/vtm.c`, `VTM/vtmiont.c`, `API/ttsapi.c` |
 | Phoneme entry and crash fixes | `CMD/cm_phon.c`, `CMD/cm_copt.c`, `CMD/cm_pars.c`, `PH/ph_draw.c`, `PH/ph_task.c` |
 | NWS build with the 4.60 intonation | `PH/ph_inton1.c`, `PH/ph_drwt01.c` (`NWS_INTONATION` restores the NWS one) |
 | Dictionary next to the DLL, audio device kept open, American text normalization | `API/dt460front.c`, `API/us_norm.c`, `dapi/src/dectalk460.def` |
